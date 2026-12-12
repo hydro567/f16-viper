@@ -17,7 +17,9 @@ const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
 // ?p=3.2 tek kare test görüntüsü verir
 const Q=new URLSearchParams(location.search),dbg=Q.has('p')?+Q.get('p'):null;
 const low=matchMedia('(max-width:820px),(pointer:coarse)').matches,calm=matchMedia('(prefers-reduced-motion:reduce)').matches;
-const END=18.2;$('#track').style.height=(END+1)*100+'vh';
+// telefonda adres çubuğu açılıp kapanınca innerHeight değişir; kaydırma birimi ve tuval boyu sabit ölçüden alınır
+const measure=u=>{const d=document.createElement('div');d.style.cssText='position:fixed;top:0;width:0;height:100'+u;document.body.append(d);const h=d.offsetHeight;d.remove();return h||innerHeight};
+let VH=innerHeight;const END=18.2,unit=()=>{VH=low?measure('svh'):innerHeight;$('#track').style.height=low?(END+1)*VH+(measure('lvh')-VH)+'px':(END+1)*100+'vh'};unit();
 if('scrollRestoration'in history)history.scrollRestoration='manual';
 
 const tabs=(el,list,cb)=>{el.innerHTML=list.map((a,i)=>`<button type="button" aria-pressed="${!i}">${a.t}</button>`).join('');[...el.children].forEach((b,i)=>b.onclick=()=>cb(i))};
@@ -28,7 +30,7 @@ let eng=-1;
 function setEng(i){if(i===eng)return;eng=i;const a=ENG[i];press($('#engTabs'),i);$('#engBody').innerHTML=`<div class="row"><h3>${a.n}</h3><span>${a.b}</span></div><p>${a.d}</p>`;$$('.spot').forEach((s,j)=>s.classList.toggle('on',j===i))}
 const ENGP=[12.45,13.1,13.85,14.6];
 $('#spots').innerHTML=ENG.map(a=>`<button class="spot" type="button" aria-label="${a.n}"><i></i><b>${a.t}</b></button>`).join('');
-const go=p=>scrollTo({top:p*innerHeight,behavior:calm?'auto':'smooth'});
+const go=p=>scrollTo({top:p*VH,behavior:calm?'auto':'smooth'});
 tabs($('#engTabs'),ENG,i=>go(ENGP[i]));$$('.spot').forEach((s,i)=>s.onclick=()=>go(ENGP[i]));setEng(0);
 
 // [başlangıç, ad, tıklanınca gidilecek yer]
@@ -79,9 +81,9 @@ async function boot(){
       c=mix(c,vec3(1.,.86,.62),uFlash);gl_FragColor=vec4(c*(1.-uFade),1.);}`});
   comp.addPass(rp);comp.addPass(bloom);comp.addPass(new OutputPass());comp.addPass(grade);
   let W=1,H=1,pr=Math.min(devicePixelRatio,2);const floor=Math.min(pr,1)*.95;
-  const size=()=>{W=innerWidth;H=innerHeight;ren.setPixelRatio(pr);ren.setSize(W,H,false);comp.setPixelRatio(pr);comp.setSize(W,H);grade.uniforms.uPx.value.set(1/(W*pr),1/(H*pr))};size();addEventListener('resize',size);
+  const size=()=>{W=innerWidth;H=low?measure('lvh'):innerHeight;ren.setPixelRatio(pr);ren.setSize(W,H,false);comp.setPixelRatio(pr);comp.setSize(W,H);grade.uniforms.uPx.value.set(1/(W*pr),1/(H*pr))};size();addEventListener('resize',()=>{if(low&&innerWidth===W)return;const q=scrollY/VH;unit();size();if(low)scrollTo({top:q*VH,behavior:'instant'})});
 
-  let p=dbg??scrollY/innerHeight,last=performance.now(),t0=last,cur='',introT=dbg!==null||p>.3||calm?9:-.3,acc=0,n=0,slow=0,ci=-1,frames=0;
+  let p=dbg??scrollY/VH,last=performance.now(),t0=last,cur='',introT=dbg!==null||p>.3||calm?9:-.3,acc=0,n=0,slow=0,ci=-1,frames=0;
   if(Q.has('intro'))introT=+Q.get('intro');
   const pick=p=>p<.85?'studio':p<4.55?'runway':p<9.95?'strike':p<12?'hangar':'studio';
   const dip=(c,a=.22,b=.28)=>p<c?smooth(seg(p,c-a,c)):1-smooth(seg(p,c,c+b));
@@ -119,7 +121,7 @@ async function boot(){
   const frame=()=>{
     const now=performance.now(),dt=Math.min(.1,(now-last)/1000);last=now;const t=dbg!==null?+(Q.get('t')||3):(now-t0)/1000;
     if(fly){flyFrame(dbg!==null?.016:dt,t);if(done())return;tune(dt);return requestAnimationFrame(frame)}
-    const goal=dbg??clamp(scrollY/innerHeight,0,END);p+=(goal-p)*(calm?1:1-Math.exp(-dt*5.5));if(Math.abs(goal-p)<.0004)p=goal;
+    const goal=dbg??clamp(scrollY/VH,0,END);p+=(goal-p)*(calm?1:1-Math.exp(-dt*5.5));if(Math.abs(goal-p)<.0004)p=goal;
     if(introT<9&&!Q.has('intro'))introT+=dt/2.3;
     const asp=W/H,k=pick(p),s=A[k],hero=p<.85;
     if(k!==cur){cur=k;mats.forEach(m=>m.envMapIntensity=m.userData.e*envI[k]);rp.scene=s.scene;rp.camera=s.camera}

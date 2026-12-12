@@ -45,7 +45,7 @@ export function flight(low,env){
   const st={on:false,mode:'hazir',view:0,ix:0,iy:0,sx:0,sy:0,spd:190,thr:.45,ab:false,time:0,hit:0,next:0,yaw:0,pitch:0,roll:0,g:1,count:0,shake:0};
   const pos=new THREE.Vector3(),f=new THREE.Vector3(),cp=new THREE.Vector3(),look=new THREE.Vector3(),v=new THREE.Vector3();
   const reset=()=>{Object.assign(st,{mode:'sayim',count:3,spd:190,thr:.45,ab:false,time:0,hit:0,next:0,pitch:0,roll:0,g:1,sx:0,sy:0});pos.set(cx(START),80,START);st.yaw=Math.atan2(cx(START+50)-cx(START),50);gates.forEach(g=>{g.st=0;g.m.material.color.set('#ff9d2e');g.m.material.opacity=1});cp.set(pos.x,pos.y+6,pos.z-30)};
-  const CK=makeCockpit(S,env,cx);
+  const CK=makeCockpit(S,env,cx,low);
   const api={scene:S,camera:cam,st,pos,gates,reset,n:GATES,
     cockpit:CK,toggleView(){st.view^=1},
     update(dt,t,asp){
@@ -77,7 +77,7 @@ export function flight(low,env){
       else{v.set(Math.sin(st.yaw),0,Math.cos(st.yaw));look.copy(pos).addScaledVector(v,-(21+st.spd*.02));look.y+=5.2-st.pitch*9;cp.lerp(look,1-Math.exp(-dt*7));
         const d=cp.distanceTo(pos);if(d>44)cp.sub(pos).multiplyScalar(44/d).add(pos);cp.y=Math.max(cp.y,Math.max(ground(cp.x,cp.z),0)+3);
         cam.position.copy(cp);cam.position.x+=Math.sin(t*53)*n;cam.position.y+=Math.sin(t*47)*n;look.copy(pos).addScaledVector(f,40);cam.lookAt(look);cam.rotateZ(-st.roll*.22);cam.fov=56+(st.spd-190)*.06}
-      if(asp<1)cam.fov+=16;
+      if(asp<1)cam.fov+=inside?24:16;
       land.material.uniforms.off.value.set(Math.round(pos.x/CELL)*CELL,Math.round((pos.z+NZ*CELL*.36)/CELL)*CELL);tm.uniforms.eye.value.copy(cam.position);sky.position.copy(cam.position);
     }};
   api.bore=()=>v.copy(F0()).project(cam);const F0=()=>new THREE.Vector3().copy(pos).addScaledVector(f,3000);
@@ -93,7 +93,7 @@ export function drawHud(g,w,h,F,night){
   g.save();
   if(inside){ // çizim camın içine kırpılır, merkez gerçek uçuş yönüne oturur
     gl=F.cockpit.glass(F.camera,w,h);const xs=gl.map(p=>p[0]),ys=gl.map(p=>p[1]);hw=(Math.max(...xs)-Math.min(...xs))/2;hh=(Math.max(...ys)-Math.min(...ys))/2;
-    g.beginPath();gl.forEach((p,i)=>g[i?'lineTo':'moveTo'](...p));g.closePath();g.clip();const b=F.bore();X=(b.x+1)*w/2;Y=(1-b.y)*h/2;k=hw/215;cxx=(Math.max(...xs)+Math.min(...xs))/2;cyy=(Math.max(...ys)+Math.min(...ys))/2+hh*.08}
+    g.beginPath();gl.forEach((p,i)=>g[i?'lineTo':'moveTo'](...p));g.closePath();g.clip();const b=F.bore();X=(b.x+1)*w/2;Y=(1-b.y)*h/2;k=hw/(phone?188:215);cxx=(Math.max(...xs)+Math.min(...xs))/2;cyy=(Math.max(...ys)+Math.min(...ys))/2+hh*.08}
   g.strokeStyle=g.fillStyle=C;g.lineWidth=inside?1.9:1.6;g.shadowColor='rgba(0,24,10,1)';g.shadowBlur=inside?7:4;g.font=`700 ${(inside?15:13)*k}px "JetBrains Mono",monospace`;g.textBaseline='middle';
   const L=(...p)=>{g.beginPath();for(let i=0;i<p.length;i+=2)g[i?'lineTo':'moveTo'](p[i],p[i+1]);g.stroke()};
   const bw=inside?hw*.50:phone?w*.34:270*k,bh=inside?hh*.56:190*k;
@@ -104,7 +104,7 @@ export function drawHud(g,w,h,F,night){
   g.beginPath();g.arc(X,Y,7*k,0,7);g.stroke();L(X-18*k,Y,X-7*k,Y);L(X+7*k,Y,X+18*k,Y);L(X,Y-7*k,X,Y-14*k);
   // şeritler
   const tape=(x,val,step,px,dir,lab)=>{g.save();g.beginPath();g.rect(x-90,Y-bh*.8,180,bh*1.6);g.clip();const b=Math.floor(val/step)*step;g.textAlign=dir<0?'right':'left';for(let i=-6;i<=6;i++){const q=b+i*step,y=Y+(val-q)/step*px;if(q<0||Math.abs(y-Y)<14*k)continue;const big=q/step%2===0;L(x,y,x+dir*(big?12:7),y);if(big)g.fillText(Math.round(q),x+dir*17,y)}g.restore();
-    g.textAlign=dir<0?'right':'left';const bx=x+dir*8,bwid=58*k;g.strokeRect(dir<0?bx-bwid:bx,Y-12*k,bwid,24*k);g.fillText(Math.round(val),x+dir*16,Y+1);g.textAlign='center';g.fillText(lab,x+dir*34*k,Y+bh*.8+14)};
+    g.textAlign=dir<0?'right':'left';const bx=x+dir*8,bwid=58*k;g.strokeRect(dir<0?bx-bwid:bx,Y-12*k,bwid,24*k);g.fillText(Math.round(val),x+dir*16,Y+1);g.textAlign='center';g.fillText(lab,x+dir*(inside?18:34)*k,Y+bh*.8+14)};
   X=cxx;Y=cyy;
   tape(X-bw,s.spd*3.6,50,34*k,-1,'KM/S');tape(X+bw,F.pos.y,50,34*k,1,'METRE');
   // pusula
