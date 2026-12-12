@@ -8,13 +8,13 @@ const HT=-28*Math.PI/180,HW=.145,HH=.15,OUT=[];
 for(let k=0;k<8;k++){const a=Math.PI/2*k/7;OUT.push([HW-.045+.045*Math.cos(a),HH-.045+.045*Math.sin(a)])}
 const ring=[...OUT,...OUT.slice().reverse().map(([x,z])=>[-x,z]),[-HW+.02,-HH],[HW-.02,-HH]].map(([x,z])=>new THREE.Vector3(x,-.012+z*Math.cos(HT),.60+z*Math.sin(HT)));
 
-export function cockpit(scene,env,path){
+export function cockpit(scene,env,path,low){
   const G=new THREE.Group();G.visible=false;scene.add(G);const v=new THREE.Vector3();
-  const mk=(w,h)=>{const t=canvasTex(w,h,()=>{});t.flipY=false;t.generateMipmaps=false;t.minFilter=THREE.LinearFilter;return{t,g:t.image.getContext('2d'),w,h}};
-  const L=mk(512,512),R=mk(512,512),D=mk(512,108);let N={},tick=1,ready=false;
+  const Z=low?.625:1,mk=(w,h)=>{const t=canvasTex(w*Z|0,h*Z|0,()=>{});t.image.getContext('2d').scale(Z,Z);t.flipY=false;t.colorSpace=THREE.NoColorSpace;t.generateMipmaps=false;t.minFilter=THREE.LinearFilter;return{t,g:t.image.getContext('2d'),w,h}};
+  const L=mk(512,512),R=mk(512,512),D=mk(512,108);let N={},tick=1,turn=-1,ready=false;
   const load=new GLTFLoader().loadAsync('assets/cockpit.glb').then(q=>{
     q.scene.traverse(o=>{if(o.name)N[o.name]??=o;if(!o.isMesh)return;const m=o.material,n=m.name;m.envMap=env;m.envMapIntensity=.35;o.frustumCulled=false;
-      const scr={C_MfdL:L,C_MfdR:R,C_Ded:D}[n];if(scr)o.material=new THREE.MeshBasicMaterial({map:scr.t,side:2});
+      const scr={C_MfdL:L,C_MfdR:R,C_Ded:D}[n];if(scr){o.material=new THREE.MeshBasicMaterial({map:scr.t,side:2});o.material.onBeforeCompile=s=>{s.fragmentShader=s.fragmentShader.replace('#include <map_fragment>','#include <map_fragment>\ndiffuseColor.rgb=pow(diffuseColor.rgb,vec3(2.2));')}}
       if(n==='C_Glass'||n==='C_GlassEdge'){m.depthWrite=false;m.side=2;o.renderOrder=6;m.envMapIntensity=.5;m.roughness=n==='C_Glass'?.12:.55}});
     G.add(q.scene);ready=true;
   }).catch(e=>console.error('Kokpit yüklenemedi',e));
@@ -69,7 +69,8 @@ export function cockpit(scene,env,path){
   function ded(F){const g=begin(D,GR),s=F.st;g.font='700 36px "JetBrains Mono",monospace';g.textAlign='left';g.fillText(`KAPI ${String(Math.min(s.next+1,F.n)).padStart(2,'0')}/${F.n}`,18,32);g.fillText('SÜRE '+s.time.toFixed(1).replace('.',','),18,78);g.textAlign='right';g.fillText((s.spd/340).toFixed(2).replace('.',',')+' M',494,32);g.fillText(s.hit+' TAMAM',494,78);D.t.needsUpdate=true}
 
   return{G,load,get ready(){return ready},
-    update(F,t,dt){const s=F.st;qi.copy(G.quaternion).invert();gu.sun.value.copy(SUNW).applyQuaternion(qi);gu.up.value.set(0,1,0).applyQuaternion(qi);if((tick+=dt)>1/15){tick=0;radar(F,t);map(F);ded(F)}
+    update(F,t,dt){const s=F.st;qi.copy(G.quaternion).invert();gu.sun.value.copy(SUNW).applyQuaternion(qi);gu.up.value.set(0,1,0).applyQuaternion(qi);if(turn<0){radar(F,t);map(F);ded(F);turn=0}else if((tick+=dt)>(low?.07:.035)){tick=0;[()=>radar(F,t),()=>map(F),()=>ded(F)][turn=(turn+1)%3]()} // her seferinde tek ekran
+      
       if(N.Stick)N.Stick.rotation.set(-s.sy*.13,0,s.sx*.13);if(N.Throttle)N.Throttle.position.z=(N.Throttle.userData.z??=N.Throttle.position.z)-.02+s.thr*.04+(s.ab?.02:0)},
     glass(cam,w,h){return ring.map(p=>{v.copy(p).applyMatrix4(G.matrixWorld).project(cam);return[(v.x+1)*w/2,(1-v.y)*h/2]})}};
 }

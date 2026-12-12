@@ -66,7 +66,7 @@ export function hangar(low){
   let ready=false;const cam=new THREE.PerspectiveCamera(36,1,.1,200),L=new THREE.Vector3();
   const twin={};mir.children[0].traverse(o=>{if(o.name)twin[o.name]??=o});
   return{scene:S,camera:cam,setLoad(k,on){jet.n[k].visible=twin[k].visible=on;sun.shadow.needsUpdate=true},update(p,t,asp){ // 9.95 -> 12
-    const m=asp<1,c=keys(p,m?[[9.8,[15,4.6,24]],[12.1,[11,3.4,22]]]:[[9.8,[4.2,3,17.5]],[12.1,[.6,2.3,14.5]]]);
+    const m=asp<1,c=keys(p,m?[[9.8,[17,5,27.5]],[12.1,[12.4,3.7,25]]]:[[9.8,[4.2,3,17.5]],[12.1,[.6,2.3,14.5]]]);
     cam.position.set(c[0]+Math.sin(t*.3)*.08,c[1]+Math.sin(t*.23)*.05,c[2]);
     const l=keys(p,m?[[9.8,[2,-1.5,0]],[12.1,[1.6,-1.2,0]]]:[[9.8,[-2.2,2.4,-2]],[12.1,[-2,2.2,-2]]]);cam.lookAt(L.set(...l));cam.fov=m?50:40;
     if(!ready){ready=true;sun.shadow.autoUpdate=false;sun.shadow.needsUpdate=true}

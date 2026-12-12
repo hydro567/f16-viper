@@ -106,7 +106,7 @@ export function strike(low){
     // darbe
     const h=seg(p,HIT,HIT+.95),open=out3(seg(p,HIT+.1,HIT+.9));
     const shake=(1-h)*(h>0?1:0)*1.6;cam.position.x+=Math.sin(t*71)*shake;cam.position.z+=Math.sin(t*83+1)*shake;cam.rotation.z+=.02*Math.sin(t*.2);
-    const G=(asp<1?43:33)*open;halves[0].position.z=-G;halves[1].position.z=G;halves.forEach(x=>x.wall.visible=open>0);
+    const G=(asp<1?49:low?42:33)*open;halves[0].position.z=-G;halves[1].position.z=G;halves.forEach(x=>x.wall.visible=open>0);
     uVis.value=smooth(seg(p,5.95,6.7))*lerp(1,.5,open);gm.uniforms.uHot.value=h>0?Math.pow(1-h,1.3)*2+.12:0;wm.uniforms.uG.value=smooth(seg(open,0,.3));
     lampO.forEach(x=>x.material.uniforms.uI.value=smooth(seg(p,6.1,6.9))*lerp(1,.0,seg(open,.1,.5)));
     carO.forEach((c,i)=>{const a=c.geometry.attributes.position;c.material.uniforms.uI.value=uVis.value*(1-seg(open,0,.3));cars.forEach((k,j)=>{const along=((k.o+t*k.v)%400-200)*k.l,lane=k.l*(k.ax?3.6:-3.6),vis=Math.abs(along)<200;
