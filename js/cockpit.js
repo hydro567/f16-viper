@@ -15,13 +15,35 @@ export function cockpit(scene,env,path){
   const load=new GLTFLoader().loadAsync('assets/cockpit.glb').then(q=>{
     q.scene.traverse(o=>{if(o.name)N[o.name]??=o;if(!o.isMesh)return;const m=o.material,n=m.name;m.envMap=env;m.envMapIntensity=.35;o.frustumCulled=false;
       const scr={C_MfdL:L,C_MfdR:R,C_Ded:D}[n];if(scr)o.material=new THREE.MeshBasicMaterial({map:scr.t,side:2});
-      if(n==='C_Glass'||n==='C_GlassEdge'){m.depthWrite=false;m.side=2;o.renderOrder=6;m.envMapIntensity=.5}});
+      if(n==='C_Glass'||n==='C_GlassEdge'){m.depthWrite=false;m.side=2;o.renderOrder=6;m.envMapIntensity=.5;m.roughness=n==='C_Glass'?.12:.55}});
     G.add(q.scene);ready=true;
   }).catch(e=>console.error('Kokpit yüklenemedi',e));
-  // kanopi camındaki hafif yansıma
-  const bub=new THREE.Mesh(new THREE.SphereGeometry(1,48,32),new THREE.ShaderMaterial({side:THREE.BackSide,transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,vertexShader:`varying vec3 p;void main(){p=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
-    fragmentShader:`varying vec3 p;void main(){float a=atan(p.x,p.y+.15);float s=exp(-pow((a-.95+p.z*.25)*9.,2.))*.10+exp(-pow((a-1.12+p.z*.25)*26.,2.))*.10+exp(-pow((a+1.05-p.z*.2)*12.,2.))*.06;s*=smoothstep(-.1,.35,p.y)*smoothstep(1.,.6,p.z);gl_FragColor=vec4(vec3(1.,.80,.62)*s,1.);}`}));
-  bub.scale.set(.5,.52,1.7);bub.position.y=-.18;bub.renderOrder=5;G.add(bub);
+  // kanopi camı: çerçeveyle aynı eğriden çıkan tek parça kabarcık; yansıma, güneş parlaması, ince çizikler
+  const SL=[[-.4,.46,-.17,.40],[0,.47,-.17,.40],[.35,.455,-.185,.36],[.65,.42,-.205,.265],[.95,.345,-.235,.12],[1.25,.235,-.28,-.08],[1.5,.10,-.33,-.30]];
+  const sl=f=>{let i=0;while(i<5&&SL[i+1][0]<f)i++;const t=(f-SL[i][0])/(SL[i+1][0]-SL[i][0]);return[1,2,3].map(j=>{const a=SL[Math.max(0,i-1)][j],b=SL[i][j],c=SL[i+1][j],d=SL[Math.min(6,i+2)][j];return j<3?b+(c-b)*t:.5*(2*b+(c-a)*t+(2*a-5*b+4*c-d)*t*t+(3*b-a-3*c+d)*t*t*t)})};
+  const gp=[],gi=[],A=56,B=56;for(let i=0;i<=A;i++){const f=-.4+1.9*i/A,[x,u,top]=sl(f),y0=u+.036;for(let j=0;j<=B;j++){const a=(j/B-.5)*Math.PI;gp.push((x+.006)*Math.sin(a)*(1+.05*Math.cos(a)),y0+(top-y0)*Math.cos(a),f);if(i<A&&j<B){const q=i*(B+1)+j;gi.push(q,q+1,q+B+1,q+1,q+B+2,q+B+1)}}}
+  const gg=new THREE.BufferGeometry();gg.setAttribute('position',new THREE.Float32BufferAttribute(gp,3));gg.setIndex(gi);gg.computeVertexNormals();
+  const SUNW=new THREE.Vector3(-.42,.2,.88).normalize(),qi=new THREE.Quaternion(),gu={sun:{value:new THREE.Vector3()},up:{value:new THREE.Vector3()}};
+  const bub=new THREE.Mesh(gg,new THREE.ShaderMaterial({side:THREE.DoubleSide,transparent:true,depthWrite:false,blending:THREE.CustomBlending,blendSrc:THREE.OneFactor,blendDst:THREE.OneMinusSrcAlphaFactor,uniforms:gu,
+    vertexShader:`varying vec3 p,n;void main(){p=position;n=normal;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
+    fragmentShader:`varying vec3 p,n;uniform vec3 sun,up;float h(vec2 q){vec3 a=fract(vec3(q.xyx)*.1031);a+=dot(a,a.yzx+33.33);return fract((a.x+a.y)*a.z);}float ns(vec2 q){vec2 i=floor(q),f=fract(q);f=f*f*(3.-2.*f);return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+1.),f.x),f.y);}
+      void main(){vec3 V=normalize(p),N=normalize(n);if(dot(N,V)>0.)N=-N;float c=max(dot(-V,N),0.),F=.035+.965*pow(1.-c,5.);vec3 R=reflect(V,N);
+      float a=atan(p.x,p.y+.2),z=p.z; // a: camın çevresindeki açı
+      vec3 sk=mix(vec3(.85,.52,.30),vec3(.20,.19,.34),smoothstep(-.1,.7,dot(R,up)));sk+=vec3(2.4,1.5,.8)*pow(max(dot(R,sun),0.),40.);
+      vec3 r=sk*F*.85;
+      // kokpit içinin camdaki yansıması: aydınlık konsol bantları ve ekranların ışığı
+      float b1=exp(-pow((abs(a)-1.02+z*.20)*7.,2.)),b2=exp(-pow((abs(a)-1.22+z*.16)*24.,2.)),b3=exp(-pow((abs(a)-.70+z*.22)*18.,2.));float ed=smoothstep(-.35,.1,z)*smoothstep(1.45,.7,z);
+      r+=vec3(.95,.70,.50)*(b1*.050+b2*.075+b3*.030)*ed*(.75+.5*ns(vec2(z*3.,a*2.)));
+      r+=vec3(.25,1.,.5)*.05*exp(-pow((a-.86)*9.,2.)-pow((z-.62)*7.,2.))+vec3(.3,.8,1.)*.05*exp(-pow((a+.86)*9.,2.)-pow((z-.62)*7.,2.));
+      // güneşe bakınca parlayan ince çizikler ve toz
+      float s=max(dot(V,sun),0.),g=pow(s,14.);vec3 sx=normalize(cross(sun,vec3(0.,1.,0.)+.001)),sy=cross(sx,sun);vec2 q=vec2(dot(V,sx),dot(V,sy));float an=atan(q.y,q.x),rr=length(q);
+      float sc=smoothstep(.80,1.,ns(vec2(an*26.+ns(q*9.)*5.,rr*210.)))*ns(q*14.);r+=vec3(1.,.74,.46)*(sc*.24*g+pow(s,60.)*.10+g*.035);
+      vec2 d=vec2(a*190.,z*260.);float du=step(.994,h(floor(d)))*smoothstep(.38,.10,length(fract(d)-.5));r+=vec3(1.,.82,.6)*du*(.012+.16*g);
+      // camın tabanında kalınlık ve conta gölgesi
+      float y0=smoothstep(1.42,1.54,abs(a));r+=vec3(.5,.42,.30)*y0*.05;
+      float al=clamp(.07+.30*F+.10*smoothstep(.9,.2,abs(a))+y0*.12,0.,.6); // altın film: üstte biraz daha koyu
+      gl_FragColor=vec4(r+vec3(.055,.038,.016)*al,al);}`}));
+  bub.frustumCulled=false;bub.renderOrder=5;G.add(bub);
 
   const begin=(s,c)=>{const g=s.g;g.globalAlpha=1;g.fillStyle='#020504';g.fillRect(0,0,s.w,s.h);g.strokeStyle=g.fillStyle=c;g.lineWidth=3;g.font='700 25px "JetBrains Mono",monospace';g.textBaseline='middle';g.textAlign='center';return g};
   const line=(g,...p)=>{g.beginPath();for(let i=0;i<p.length;i+=2)g[i?'lineTo':'moveTo'](p[i],p[i+1]);g.stroke()};
@@ -47,7 +69,7 @@ export function cockpit(scene,env,path){
   function ded(F){const g=begin(D,GR),s=F.st;g.font='700 36px "JetBrains Mono",monospace';g.textAlign='left';g.fillText(`KAPI ${String(Math.min(s.next+1,F.n)).padStart(2,'0')}/${F.n}`,18,32);g.fillText('SÜRE '+s.time.toFixed(1).replace('.',','),18,78);g.textAlign='right';g.fillText((s.spd/340).toFixed(2).replace('.',',')+' M',494,32);g.fillText(s.hit+' TAMAM',494,78);D.t.needsUpdate=true}
 
   return{G,load,get ready(){return ready},
-    update(F,t,dt){const s=F.st;if((tick+=dt)>1/15){tick=0;radar(F,t);map(F);ded(F)}
+    update(F,t,dt){const s=F.st;qi.copy(G.quaternion).invert();gu.sun.value.copy(SUNW).applyQuaternion(qi);gu.up.value.set(0,1,0).applyQuaternion(qi);if((tick+=dt)>1/15){tick=0;radar(F,t);map(F);ded(F)}
       if(N.Stick)N.Stick.rotation.set(-s.sy*.13,0,s.sx*.13);if(N.Throttle)N.Throttle.position.z=(N.Throttle.userData.z??=N.Throttle.position.z)-.02+s.thr*.04+(s.ab?.02:0)},
     glass(cam,w,h){return ring.map(p=>{v.copy(p).applyMatrix4(G.matrixWorld).project(cam);return[(v.x+1)*w/2,(1-v.y)*h/2]})}};
 }

@@ -122,9 +122,25 @@ bm.faces.new(f0); bm.faces.new(f1[::-1]); add('HudGlass', bm, 'Glass', smooth=Fa
 bm = bmesh.new(); f0 = [bm.verts.new(R @ Vector((x, -.0045, z))) for x, z in outl]; f1 = [bm.verts.new(R @ Vector((x, .0045, z))) for x, z in outl]
 for k in range(len(outl)): q = (k+1) % len(outl); bm.faces.new((f0[k], f0[q], f1[q], f1[k]))
 add('HudEdge', bm, 'GlassEdge', smooth=False)
-for sx in (1, -1):
-    cyl('HudArm', (sx*.150, .50, -.185), (sx*.150, .575, -.055), .0065, .005, 'Frame', 10); cyl('HudArm2', (sx*.150, .575, -.055), (sx*.140, .588, -.040), .006, .004, 'Frame', 10)
-    box('HudFoot', (sx*.150, .505, -.188), (.03, .06, .03), 'Frame', 0, .004)
+bm = bmesh.new(); R2 = Matrix.Translation(P(0, .655, -.030)) @ Matrix.Rotation(HT, 4, 'X')     # arkadaki ikinci cam
+o2 = [(x * .94, z * .86) for x, z in outl]; fr = [bm.verts.new(R2 @ Vector((x, -.003, z))) for x, z in o2]; bk = [bm.verts.new(R2 @ Vector((x, .003, z))) for x, z in o2]
+bm.faces.new(fr); bm.faces.new(bk[::-1]); add('HudGlass2', bm, 'Glass', smooth=False)
+bm = bmesh.new(); fr = [bm.verts.new(R2 @ Vector((x, -.0035, z))) for x, z in o2]; bk = [bm.verts.new(R2 @ Vector((x, .0035, z))) for x, z in o2]
+for k in range(len(o2)): q = (k+1) % len(o2); bm.faces.new((fr[k], fr[q], bk[q], bk[k]))
+add('HudEdge2', bm, 'GlassEdge', smooth=False)
+G = lambda x, z, d=0: (lambda v: (v.x, -v.y, v.z))(R @ Vector((x, d, z)))      # cam duzleminde nokta
+edge = lambda z: hw/2 - .02 + .02 * min(1, (z + hh/2) / (hh - .045))          # camin yan kenari
+for sx in (1, -1):      # cami iki yandan kavrayan metal braket: tabandan camin ortasina kadar
+    bm = bmesh.new(); prof = []
+    for z, w, d0, d1 in ((-.172, .016, -.030, .075), (-.13, .014, -.020, .070), (-.07, .011, -.014, .062), (-.01, .009, -.011, .040), (.035, .007, -.009, .012)):
+        x = edge(z) + .0005; prof.append([bm.verts.new(P(*G(sx * (x + a), z, d))) for a, d in ((0, d0), (w, d0), (w, -d1), (0, -d1))])
+    for r_, q_ in zip(prof, prof[1:]):
+        for k in range(4): bm.faces.new((r_[k], r_[(k+1) % 4], q_[(k+1) % 4], q_[k]))
+    bm.faces.new(prof[0]); bm.faces.new(prof[-1]); add('HudBracket', bm, 'Bezel', bevel=.002)
+    for z in (-.10, -.045, .012):
+        x = edge(z); cyl('HudScrew', G(sx * (x - .006), z, -.0046), G(sx * (x - .006), z, -.0085), .0052, .0046, 'Metal', 12)
+        cyl('HudScrew', G(sx * (x + .010), z, -.013), G(sx * (x + .010), z, .0), .004, .004, 'Metal', 8)
+    box('HudFoot', (sx*.140, .535, -.180), (.034, .13, .034), 'Frame', 0, .004)
 box('HudBase', (0, .560, -.182), (.270, .14, .035), 'Shield', 0, .008); cyl('HudLens', (0, .565, -.175), (0, .565, -.158), .072, .066, 'Shield', 36, None, .003)
 box('HudPad', (0, .488, -.188), (.22, .02, .040), 'Bezel', 0, .006)
 # ---------------------------------------------------------------- kanopi esigi, yan konsollar
@@ -140,6 +156,23 @@ for sx in (1, -1):
     for i in range(4):
         for j in range(3): cyl('CKnob', (sx*(.335 + j*.038), .36 + i*.055, -.442), (sx*(.335 + j*.038), .36 + i*.055, -.424), .009, .0075, 'Key', 12, None, .0015)
     box('SidePanel', (sx*.408, .40, -.36), (.012, .38, .16), 'Panel', 0, .003)
+# kanopi cercevesi: siyah conta + metal cita + civatalar (cam js/cockpit.js'te ayni egriden uretilir)
+import math
+SILL = ((-.4, .46, -.17), (.0, .47, -.17), (.35, .455, -.185), (.65, .42, -.205), (.95, .345, -.235), (1.25, .235, -.28), (1.5, .10, -.33))
+def sill(f):
+    i = max(1, min(len(SILL) - 2, next((k for k, s in enumerate(SILL) if s[0] > f), len(SILL) - 1) - 1)); p0, p1, p2, p3 = SILL[i-1], SILL[i], SILL[min(i+1, len(SILL)-1)], SILL[min(i+2, len(SILL)-1)]
+    for k in range(len(SILL) - 1):
+        if SILL[k][0] <= f <= SILL[k+1][0]: t_ = (f - SILL[k][0]) / (SILL[k+1][0] - SILL[k][0]); return tuple(SILL[k][j] + (SILL[k+1][j] - SILL[k][j]) * t_ for j in (1, 2))
+for sx in (1, -1):
+    for prof, m in ((((-.008, .002), (-.008, .016), (.004, .030), (.016, .030), (.020, .002)), 'Frame'), (((.000, .026), (-.003, .036), (.003, .042), (.010, .036), (.012, .026)), 'Grip')):
+        bm = bmesh.new(); rr = []
+        for k in range(39):
+            f = -.4 + 1.9 * k / 38; x, u = sill(f); rr.append([bm.verts.new(P(sx * (x + a), f, u + b)) for a, b in prof])
+        for r_, q_ in zip(rr, rr[1:]):
+            for k in range(4): bm.faces.new((r_[k], r_[k+1], q_[k+1], q_[k]))
+        add('CanopyRim', bm, m)
+    for k in range(24):
+        f = -.1 + k * .062; x, u = sill(f); cyl('RimBolt', (sx*(x - .006), f, u + .0095), (sx*(x - .0115), f, u + .0105), .0048, .0042, 'Metal', 10)
 box('Canopy handle', (.415, .46, -.26), (.02, .10, .02), 'Yellow', 0, .005)
 # ---------------------------------------------------------------- yan cubuk + sag el
 def hand(root, x, f, u, s):
