@@ -88,7 +88,7 @@ export async function loadJet(low,onProgress){
   const seen=new Set();
   proto.traverse(o=>{if(!o.isMesh)return;o.castShadow=o.receiveShadow=true;const m=o.material;if(seen.has(m))return;seen.add(m);
     if(m.name==='Body'){m.color.set('#fff');m.map=map;m.bumpMap=bumpMap;m.bumpScale=1.2;m.roughness=.46;m.metalness=.3}
-    if(m.name==='Glass'){m.transparent=true;m.depthWrite=false;m.side=THREE.DoubleSide;m.envMapIntensity=2.2}
+    if(m.name==='Glass'){m.onBeforeCompile=s=>{s.fragmentShader=s.fragmentShader.replace('#include <opaque_fragment>',`float fr=pow(1.-abs(dot(normalize(normal),normalize(vViewPosition))),2.6);outgoingLight+=vec3(.10,.065,.02)*(1.-fr)*.35;diffuseColor.a=clamp(mix(.34,.93,fr)+dot(outgoingLight,vec3(.22)),0.,.97);\n#include <opaque_fragment>`)};m.transparent=true;m.depthWrite=false;m.side=THREE.DoubleSide;m.envMapIntensity=2.2}
     if(m.name==='Nozzle'||m.name==='NozzleIn')m.side=THREE.DoubleSide});
   proto.traverse(o=>{if(o.isMesh&&o.material.name==='Glass'){o.castShadow=false;o.renderOrder=3}});
 }
