@@ -1,0 +1,22 @@
+# F-16 Viper
+
+Kaydırarak keşfedilen 3D F-16 tanıtım sitesi. Uçak modeli Blender'da kodla sıfırdan üretildi, sahneler three.js ile çiziliyor.
+
+**Canlı:** https://hydro567.github.io/f16-viper/
+
+- Gece pistinden kalkış, şehir, hangar, teknik görünüm ve özellikler
+- **Sen uçur:** 14 kapılı vadi parkuru, F-16 tarzı HUD, kokpit kamerası
+- **Yükünü seç:** ağırlık ve itki/ağırlık oranı seçime göre değişir
+- **Görüş modları:** normal, gece görüşü, termal (kısayol: V)
+
+## Bilgisayarda çalıştırma
+
+`BASLAT.bat` dosyasını aç ya da `node server.js` yazıp http://localhost:5190 adresine git.
+
+## Modeli yeniden üretme
+
+```
+blender -b -P blender/f16.py -- assets/f16.glb
+```
+
+`vendor/` klasöründeki [three.js](https://threejs.org) MIT lisanslıdır.
