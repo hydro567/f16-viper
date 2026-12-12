@@ -91,14 +91,14 @@ async function boot(){
   const tune=dt=>{acc+=dt;if(++n===50){const ms=acc/n*1000;if(!document.hidden&&ms>30&&pr>floor){if(++slow>2){pr=Math.max(floor,pr*.9);size();slow=0}}else slow=0;acc=n=0}}; // yavaş bilgisayarda çözünürlüğü düşür
   onLoad=(k,on)=>A.hangar.setLoad(k,on);
   // ---------- uçuş modu
-  const hud=$('#hud'),hg=hud.getContext('2d'),keysOn={};let fly=false,FL=null;
+  const hud=$('#hud'),hg=hud.getContext('2d'),keysOn={};let fly=false,FL=null,black=0;
   const ctl=()=>{const s=FL.st,k=(a,b)=>(keysOn[a]?1:0)-(keysOn[b]?1:0),x=k('ArrowRight','ArrowLeft')+k('KeyD','KeyA'),y=k('ArrowUp','ArrowDown')+k('KeyW','KeyS');if(x||y||ctl.key){s.ix=clamp(x,-1,1);s.iy=clamp(y,-1,1);ctl.key=!!(x||y)}s.ab=!!(keysOn.ShiftLeft||keysOn.ShiftRight||keysOn.Space||ctl.ab)};
   const best=()=>{try{return+localStorage.getItem('f16-en-iyi')||0}catch{return 0}},say=s=>s.toFixed(1).replace('.',',')+' sn';
   const brief=(title,text,btn)=>{$('#flyMsg h2').textContent=title;$('#flyMsg .say').textContent=text;$('#flyGo').textContent=btn;$('#flyBest').textContent=best()?'En iyi skorun: '+say(best()):'';$('#flyMsg').hidden=false};
-  const enter=()=>{if(!FL){FL=flight(low);FL.scene.environment=envT;A.flight=FL;FL.scene.traverse(o=>o.material&&[].concat(o.material).forEach(m=>{if(m.isMeshStandardMaterial){m.userData.e??=m.envMapIntensity;mats.add(m)}}));
-      FL.onEnd=ok=>setTimeout(()=>{if(!fly)return;const s=FL.st,miss=FL.n-s.hit,tot=s.time+miss*5;if(ok){const b=best(),rec=!b||tot<b;if(rec)try{localStorage.setItem('f16-en-iyi',tot)}catch{}brief(rec?'Yeni rekor!':'Parkur bitti',`${s.hit}/${FL.n} kapı, skor ${say(tot)}`+(miss?` (kaçan her kapı +5 sn).`:'.'),'Tekrar uç')}else brief('Uçağı kaybettin',`${s.hit} kapı geçtin. Vadide alçal ama yere yaklaşınca burnu kaldır.`,'Tekrar dene')},ok?700:1100)}
+  const enter=()=>{if(!FL){FL=flight(low,envT);FL.scene.environment=envT;A.flight=FL;FL.scene.traverse(o=>o.material&&[].concat(o.material).forEach(m=>{if(m.isMeshStandardMaterial){m.userData.e??=m.envMapIntensity;mats.add(m)}}));
+      FL.onEnd=ok=>setTimeout(()=>{if(!fly)return;const s=FL.st,miss=FL.n-s.hit,tot=s.time+miss*5;if(ok){const b=best(),rec=!b||tot<b;if(rec)try{localStorage.setItem('f16-en-iyi',tot)}catch{}brief(rec?'Yeni rekor!':'Parkur bitti',`${s.hit}/${FL.n} kapı, skor ${say(tot)}`+(miss?` (kaçan her kapı +5 sn).`:'.'),'Tekrar uç')}else brief('Uçağı kaybettin',`${s.hit} kapı geçtin. Vadide alçal ama yere yaklaşınca burnu kaldır.`,'Tekrar dene')},ok?700:1400)}
     fly=true;document.body.classList.add('flying');FL.st.mode='hazir';FL.reset();FL.st.mode='hazir';brief('Vadi parkuru',`${FL.n} kapıdan geç, yere çarpma, en kısa sürede bitir.`,'Kalkış');$('#flyGo').focus()};
-  const leave=()=>{fly=false;document.body.classList.remove('flying');$('#flyMsg').hidden=true;last=performance.now()};
+  const leave=()=>{fly=false;black=0;document.body.classList.remove('flying','dead');$('#flyMsg').hidden=true;last=performance.now()};
   $$('.goFly').forEach(b=>b.onclick=enter);$('#flyExit').onclick=leave;$('#flyGo').onclick=()=>{FL.reset();$('#flyMsg').hidden=true;$('#flyGo').blur()};$('#flyView').onclick=e=>{FL.toggleView();e.currentTarget.blur()};
   addEventListener('keydown',e=>{if(e.code==='KeyV'&&!e.repeat)setMode(mode+1);if(!fly)return;if(e.code==='Escape')return leave();if(e.code==='KeyC'&&!e.repeat)FL.toggleView();keysOn[e.code]=true;if($('#flyMsg').hidden&&/Arrow|Space/.test(e.code))e.preventDefault()});
   addEventListener('keyup',e=>keysOn[e.code]=false);addEventListener('blur',()=>{for(const k in keysOn)keysOn[k]=false});
@@ -112,8 +112,8 @@ async function boot(){
   const flyFrame=(dt,t)=>{
     const s=FL.st,asp=W/H;if(cur!=='flight'){cur='flight';mats.forEach(m=>m.envMapIntensity=m.userData.e*envI.flight);rp.scene=FL.scene;rp.camera=FL.camera}
     ctl();FL.update(dt,t,asp);FL.camera.aspect=asp;FL.camera.updateProjectionMatrix();FL.camera.updateMatrixWorld();glowUniforms.uH.value=H*pr*.5/Math.tan(FL.camera.fov*Math.PI/360);
-    const u=grade.uniforms;u.uT.value=t%10;u.uFlash.value=s.mode==='carpti'?s.shake*.8:0;u.uFade.value=0;u.uMode.value=mode;bloom.strength=.28;comp.render();
-    sizeHud();drawHud(hg,W,H,FL);$('#flyNum').textContent=s.mode==='sayim'?Math.ceil(s.count):'';$('#flyStat').textContent=`${s.hit}/${FL.n} kapı · ${say(s.time)}`;
+    const u=grade.uniforms;u.uT.value=t%10;u.uFlash.value=0;black=s.mode==='carpti'?Math.min(1,black+dt/.09):Math.max(0,black-dt/.6);u.uFade.value=black;document.body.classList.toggle('dead',s.mode==='carpti');u.uMode.value=mode;bloom.strength=.28;comp.render();
+    sizeHud();drawHud(hg,W,H,FL,mode>0);$('#flyNum').textContent=s.mode==='sayim'?Math.ceil(s.count):'';$('#flyStat').textContent=`${s.hit}/${FL.n} kapı · ${say(s.time)}`;
   };
 
   const frame=()=>{
@@ -145,7 +145,7 @@ async function boot(){
   };
   $('#foot').onclick=()=>go(ci<CH.length-1?CH[ci+1][2]:0);
   document.body.classList.add('ready');last=performance.now();
-  if(Q.has('fly')){enter();window.FL=FL;if(+Q.get('fly')>0){FL.debug(+Q.get('fly'));if(Q.has('v'))FL.toggleView();$('#flyMsg').hidden=true}}
+  if(Q.has('fly')){enter();window.FL=FL;if(+Q.get('fly')>0){FL.debug(+Q.get('fly'));if(Q.has('v')){FL.toggleView();FL.cockpit.load.then(()=>{frames=0;frame()})}$('#flyMsg').hidden=true;if(Q.has('v'))return}}
   frame();
 }
 boot().catch(e=>{console.error(e);$('#load').innerHTML='<p>3D sahne açılamadı. Siteyi <b>BASLAT.bat</b> ile açtığından ve tarayıcında WebGL’in açık olduğundan emin ol.</p>'});
