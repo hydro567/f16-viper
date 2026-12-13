@@ -1,6 +1,7 @@
 // F-16 kokpit içi: Blender modeli (blender/cockpit.py), canlı MFD ekranları, hareketli çubuk ve gaz kolu
 import * as THREE from 'three';
 import {GLTFLoader} from '../vendor/examples/jsm/loaders/GLTFLoader.js';
+import {ac} from './kucuk.js';
 import {clamp,canvasTex} from './util.js';
 
 // HUD camının kenar çizgisi (cockpit.py ile aynı ölçüler)
@@ -12,7 +13,7 @@ export function cockpit(scene,env,path,low){
   const G=new THREE.Group();G.visible=false;scene.add(G);const v=new THREE.Vector3();
   const Z=low?.625:1,mk=(w,h)=>{const t=canvasTex(w*Z|0,h*Z|0,()=>{});t.image.getContext('2d').scale(Z,Z);t.flipY=false;t.colorSpace=THREE.NoColorSpace;t.generateMipmaps=false;t.minFilter=THREE.LinearFilter;return{t,g:t.image.getContext('2d'),w,h}};
   const L=mk(512,512),R=mk(512,512),D=mk(512,108);let N={},tick=1,turn=-1,ready=false;
-  const load=new GLTFLoader().loadAsync('assets/cockpit.glb').then(q=>{
+  const load=new GLTFLoader().loadAsync('assets/cockpit.glb').then(q=>{ac(q.scene);
     q.scene.traverse(o=>{if(o.name)N[o.name]??=o;if(!o.isMesh)return;const m=o.material,n=m.name;m.envMap=env;m.envMapIntensity=.35;o.frustumCulled=false;
       const scr={C_MfdL:L,C_MfdR:R,C_Ded:D}[n];if(scr){o.material=new THREE.MeshBasicMaterial({map:scr.t,side:2});o.material.onBeforeCompile=s=>{s.fragmentShader=s.fragmentShader.replace('#include <map_fragment>','#include <map_fragment>\ndiffuseColor.rgb=pow(diffuseColor.rgb,vec3(2.2));')}}
       if(n==='C_Glass'||n==='C_GlassEdge'){m.depthWrite=false;m.side=2;o.renderOrder=6;m.envMapIntensity=.5;m.roughness=n==='C_Glass'?.12:.55}});
