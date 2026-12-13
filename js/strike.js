@@ -68,7 +68,7 @@ export function strike(low){
   const H0=620,jet=makeJet({gear:false,flame:true});S.add(jet);
   const nav=glows([{p:[4.8,0,-2.5],s:.6,c:'#ff2a1a',i:1.6},{p:[-4.8,0,-2.5],s:.6,c:'#22ff66',i:1.6},{p:[0,2.98,-6.2],s:.5,c:'#ffffff',i:1.2}]);jet.add(nav);
   const src=jet.n.JDAM_L,bomb=new THREE.Group(),inner=src.clone(true);inner.position.set(-3.02,.56,2.25);bomb.add(inner);S.add(bomb); // merkeze al
-  const fin=new THREE.PointLight('#cfe0ff',18,14,2);bomb.add(fin);fin.position.set(1.5,1.5,-3);
+  const fin=new THREE.PointLight('#cfe0ff',18,14,2);S.add(fin);
 
   // darbe: ateş topu, halkalar, molozlar
   const fire=new THREE.Mesh(new THREE.PlaneGeometry(1,1),new THREE.ShaderMaterial({transparent:true,depthWrite:false,depthTest:false,blending:THREE.AdditiveBlending,uniforms:{uA:{value:0},uT},vertexShader:`varying vec2 v;void main(){v=uv*2.-1.;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
@@ -90,11 +90,12 @@ export function strike(low){
     const REL=5.45,HIT=7.75;
     const zj=lerp(-70,46,seg(p,4.55,REL))+620*Math.pow(seg(p,REL,6.7),1.5);
     jet.position.set(0,H0+Math.sin(t*.8)*.12+90*Math.pow(seg(p,REL,6.7),2),zj);jet.rotation.set(-.05-.3*seg(p,REL+.1,6.4),0,.10*Math.sin(t*.5)+.5*smooth(seg(p,REL+.1,6.2)),'YXZ');
-    jet.visible=p<6.8;jet.burn(.25+.75*smooth(seg(p,REL+.05,REL+.4)),t);
+    jet.burn(.25+.75*smooth(seg(p,REL+.05,REL+.4)),t);jet.show(p<6.8);
     // bomba
     const f=seg(p,REL,HIT),fall=Math.pow(f,1.25);
-    jet.n.JDAM_L.visible=p<REL;bomb.visible=p>=REL&&p<HIT;
-    bp.set(lerp(3.02,0,smooth(seg(f,0,.3))),lerp(H0-.56,2,fall),lerp(43.75,0,smooth(seg(f,0,.55))));bomb.position.copy(bp);bomb.rotation.set(smooth(seg(f,0,.33))*Math.PI/2,0,0);bomb.rotateZ(f*9);
+    jet.n.JDAM_L.visible=p<REL;bomb.visible=p>=REL&&p<HIT;fin.intensity=bomb.visible?18:0; // ışık sayısı değişirse tüm gölgelendiriciler yeniden derlenir, o yüzden sadece kısılıyor
+   
+    bp.set(lerp(3.02,0,smooth(seg(f,0,.3))),lerp(H0-.56,2,fall),lerp(43.75,0,smooth(seg(f,0,.55))));bomb.position.copy(bp);bomb.rotation.set(smooth(seg(f,0,.33))*Math.PI/2,0,0);bomb.rotateZ(f*9);bomb.updateMatrix();fin.position.set(1.5,1.5,-3).applyMatrix4(bomb.matrix);
     // kamera
     const m1=asp<1?1.7:1,follow=smooth(seg(p,REL-.05,REL+.55));
     const cx=lerp(13*m1,0,smooth(seg(p,REL,REL+.75))),camY=Math.max(bp.y+lerp(-7,13*m1,follow)*1,132*(asp<1?1.15:1));

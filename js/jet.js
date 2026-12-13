@@ -1,4 +1,5 @@
 // Blender'dan çıkan F-16 modelini yükler, gövde kaplamasını (panel çizgileri, boya, işaretler) canvas'ta çizer.
+import {ac} from './kucuk.js';
 import * as THREE from 'three';
 import {GLTFLoader} from '../vendor/examples/jsm/loaders/GLTFLoader.js';
 import {rng} from './util.js';
@@ -77,14 +78,14 @@ function paint(g,bump){
 
 function atlas(scale,bump){
   const c=document.createElement('canvas');c.width=AW*scale;c.height=AH*scale;const g=c.getContext('2d');g.scale(scale,scale);paint(g,bump);
-  const t=new THREE.CanvasTexture(c);t.flipY=false;t.anisotropy=16;if(!bump)t.colorSpace=THREE.SRGBColorSpace;return t;
+  const t=new THREE.CanvasTexture(c);t.flipY=false;t.anisotropy=8;if(!bump)t.colorSpace=THREE.SRGBColorSpace;return t;
 }
 
 let proto;
 export async function loadJet(low,onProgress){
   const gltf=await new GLTFLoader().loadAsync('assets/f16.glb',e=>e.total&&onProgress?.(e.loaded/e.total));
-  proto=gltf.scene;
-  const map=atlas(low?.5:1,false),bumpMap=atlas(low?.5:1,true);
+  proto=gltf.scene;ac(proto);
+  const map=atlas(low?.5:.75,false),bumpMap=atlas(.5,true);
   const seen=new Set();
   proto.traverse(o=>{if(!o.isMesh)return;o.castShadow=o.receiveShadow=true;const m=o.material;if(seen.has(m))return;seen.add(m);
     if(m.name==='Body'){m.color.set('#fff');m.map=map;m.bumpMap=bumpMap;m.bumpScale=1.2;m.roughness=.46;m.metalness=.3}
@@ -113,5 +114,7 @@ export function makeJet({gear=true,tanks=true,bombs=true,flame=false}={}){
     jet.burn=(p,t)=>{a.material.uniforms.uP.value=p;a.material.uniforms.uT.value=t;a.visible=b.visible=p>.01;burner.emissiveIntensity=.4+p*5;light.intensity=p*95*(1+.06*Math.sin(t*60))};
     jet.burn(0,0);
   }
+  // uçağı gizlerken ışığı sahnede bırak: ışık sayısı değişirse her şey yeniden derlenir
+  jet.show=b=>{for(const c of jet.children)if(c.isLight){if(!b)c.intensity=0}else c.visible=b&&(!c.material?.uniforms?.uP||c.material.uniforms.uP.value>.01)};
   return jet;
 }

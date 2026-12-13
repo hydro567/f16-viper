@@ -2,7 +2,6 @@ import * as THREE from 'three';
 import {EffectComposer} from '../vendor/examples/jsm/postprocessing/EffectComposer.js';
 import {RenderPass} from '../vendor/examples/jsm/postprocessing/RenderPass.js';
 import {UnrealBloomPass} from '../vendor/examples/jsm/postprocessing/UnrealBloomPass.js';
-import {OutputPass} from '../vendor/examples/jsm/postprocessing/OutputPass.js';
 import {ShaderPass} from '../vendor/examples/jsm/postprocessing/ShaderPass.js';
 import {clamp,seg,smooth,win,glowUniforms} from './util.js';
 import {loadJet} from './jet.js';
@@ -51,7 +50,8 @@ const PAN=[['#card',2,3],['#arms',8.45,9.85],['#crew',10.15,11.85],['#load2',10.
 
 async function boot(){
   const ren=new THREE.WebGLRenderer({canvas:$('#c'),antialias:false,powerPreference:'high-performance',preserveDrawingBuffer:dbg!==null});
-  ren.toneMapping=THREE.ACESFilmicToneMapping;ren.toneMappingExposure=1.12;ren.shadowMap.enabled=true;ren.shadowMap.type=THREE.PCFSoftShadowMap;
+  ren.toneMapping=THREE.NoToneMapping; // ton eşleme son geçişte, hepsi tek seferde
+  ren.shadowMap.enabled=true;ren.shadowMap.type=THREE.PCFSoftShadowMap;
   const bar=f=>$('#bar').style.transform=`scaleX(${f})`,tick=()=>new Promise(r=>setTimeout(r,0));
   await loadJet(low,f=>bar(f*.6));
   // yansıma haritası: uzun yumuşak ışık panelleri
@@ -59,45 +59,58 @@ async function boot(){
   const pan=(w,h,x,y,z,c,i)=>{const m=new THREE.Mesh(new THREE.PlaneGeometry(w,h),new THREE.MeshBasicMaterial({color:new THREE.Color(c).multiplyScalar(i),side:2}));m.position.set(x,y,z);m.lookAt(0,0,0);env.add(m)};
   pan(16,3,0,11,.01,'#fff1da',7);pan(3,16,-11,5,3,'#ffd9a6',4);pan(18,2.2,3,3,13,'#bcd0ff',2.6);pan(18,2.2,-3,4,-13,'#ffcf98',3.2);pan(30,30,0,-12,.01,'#2a2622',1);
   const envT=new THREE.PMREMGenerator(ren).fromScene(env,.03).texture;
-  const A={};let n0=0;
-  for(const[k,f]of[['studio',studio],['runway',runway],['strike',strike],['hangar',hangar]]){A[k]=f(low);A[k].scene.environment=envT;bar(.6+.1*++n0);await tick()}
+  const A={};
+  // sahneler gerektikçe kurulur: açılışta stüdyo ve pist, kalanlar giriş animasyonundan sonra arka planda
+  const BUILD={studio,runway,strike,hangar},need=k=>{if(!A[k]){const s=A[k]=BUILD[k](low);s.scene.environment=envT;reg(s.scene)}return A[k]};
   // r160'ta ortam şiddeti sahnede değil malzemede
   const envI={studio:.55,runway:.16,strike:.25,hangar:.5,flight:.5},mats=new Set();
-  for(const k in A)A[k].scene.traverse(o=>o.material&&[].concat(o.material).forEach(m=>{if(m.isMeshStandardMaterial){m.userData.e??=m.envMapIntensity;mats.add(m)}}));
+  const reg=S=>S.traverse(o=>o.material&&[].concat(o.material).forEach(m=>{if(m.isMeshStandardMaterial){m.userData.e??=m.envMapIntensity;mats.add(m)}}));
+  need('studio');bar(.75);await tick();need('runway');bar(.9);await tick();if(dbg!==null||Q.has('bench')){need('strike');need('hangar')}
 
   const gl=ren.getContext(),inf=gl.getExtension('WEBGL_debug_renderer_info'),weak=/Intel|UHD|Iris|Vega/i.test(inf?gl.getParameter(inf.UNMASKED_RENDERER_WEBGL):''); // dahili ekran kartı
   const comp=new EffectComposer(ren,new THREE.WebGLRenderTarget(4,4,{type:THREE.HalfFloatType,samples:low||weak?2:4}));
-  const rp=new RenderPass(A.studio.scene,A.studio.camera),bloom=new UnrealBloomPass(new THREE.Vector2(4,4),.42,.62,.9);
+  const rp=new RenderPass(A.studio.scene,A.studio.camera),bloom=new UnrealBloomPass(new THREE.Vector2(4,4),.42,.62,.9),bs=bloom.setSize.bind(bloom);bloom.setSize=(w,h)=>{const z=low||weak?.6:.85;bs(Math.round(w*z),Math.round(h*z))}; // parlama yumuşak olduğu için düşük çözünürlük yeter
+  
     const grade=new ShaderPass({uniforms:{tDiffuse:{value:null},uT:{value:0},uFade:{value:0},uFlash:{value:0},uPx:{value:new THREE.Vector2()},uMode:{value:0}},
     vertexShader:`varying vec2 v;void main(){v=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
-    fragmentShader:`varying vec2 v;uniform sampler2D tDiffuse;uniform float uT,uFade,uFlash,uMode;uniform vec2 uPx;float h(vec2 p){return fract(sin(dot(p,vec2(12.9898,78.233))+uT)*43758.5453);}
+    fragmentShader:`varying vec2 v;uniform sampler2D tDiffuse;
+      vec3 aces(vec3 c){c*=1.12/.6;c=mat3(.59719,.07600,.02840,.35458,.90834,.13383,.04823,.01566,.83777)*c;vec3 a=c*(c+.0245786)-.000090537,b=c*(.983729*c+.4329510)+.238081;c=mat3(1.60475,-.10208,-.00327,-.53108,1.10813,-.07276,-.07367,-.00605,1.07602)*(a/b);c=clamp(c,0.,1.);return mix(pow(c,vec3(.41666))*1.055-.055,c*12.92,vec3(lessThanEqual(c,vec3(.0031308))));}
+      vec3 T(vec2 q){return aces(texture2D(tDiffuse,q).rgb);}
+      uniform float uT,uFade,uFlash,uMode;uniform vec2 uPx;float h(vec2 p){return fract(sin(dot(p,vec2(12.9898,78.233))+uT)*43758.5453);}
       void main(){vec2 d=v-.5;vec3 c=vec3(0.);
-      c=texture2D(tDiffuse,v).rgb;vec3 a=texture2D(tDiffuse,v+vec2(uPx.x,0.)).rgb,b=texture2D(tDiffuse,v-vec2(uPx.x,0.)).rgb,e=texture2D(tDiffuse,v+vec2(0.,uPx.y)).rgb,f=texture2D(tDiffuse,v-vec2(0.,uPx.y)).rgb;
+      c=T(v);vec3 a=T(v+vec2(uPx.x,0.)),b=T(v-vec2(uPx.x,0.)),e=T(v+vec2(0.,uPx.y)),f=T(v-vec2(0.,uPx.y));
       vec3 lo=min(c,min(min(a,b),min(e,f))),hi=max(c,max(max(a,b),max(e,f)));c=clamp(c+(c*4.-a-b-e-f)*.30,lo*.92,hi*1.06); // kenar taşırmadan keskinleştir
       c*=1.-smoothstep(.25,1.05,dot(d,d)*2.2)*.75;c+=(h(v*700.)-.5)*.014;
       if(uMode>.5){float l=dot(c,vec3(.3,.59,.11));vec2 q=d*vec2(1.,.62);
        if(uMode<1.5){l=pow(clamp(l*1.5,0.,1.),.62);l+=(h(v*500.)-.5)*.13;l*=.93+.07*sin(v.y*900.);c=mix(vec3(0.,.05,.02),vec3(.42,1.,.50),l)*(1.-smoothstep(.36,.60,length(q)));}
        else{l=pow(clamp(l*1.25,0.,1.),.72);c=mix(vec3(.02,.0,.10),vec3(.42,.0,.55),smoothstep(0.,.30,l));c=mix(c,vec3(.95,.25,.12),smoothstep(.25,.55,l));c=mix(c,vec3(1.,.78,.12),smoothstep(.5,.78,l));c=mix(c,vec3(1.,1.,.92),smoothstep(.78,1.,l));}}
       c=mix(c,vec3(1.,.86,.62),uFlash);gl_FragColor=vec4(c*(1.-uFade),1.);}`});
-  comp.addPass(rp);comp.addPass(bloom);comp.addPass(new OutputPass());comp.addPass(grade);
-  let W=1,H=1,pr=Math.min(devicePixelRatio,2);const floor=Math.min(pr,1)*.95;
+  comp.addPass(rp);comp.addPass(bloom);grade.material.toneMapped=false;comp.addPass(grade);
+  let W=1,H=1,pr=Math.min(devicePixelRatio,2);const floor=Math.min(pr,1)*.85;
   const size=()=>{W=innerWidth;H=low?measure('lvh'):innerHeight;ren.setPixelRatio(pr);ren.setSize(W,H,false);comp.setPixelRatio(pr);comp.setSize(W,H);grade.uniforms.uPx.value.set(1/(W*pr),1/(H*pr))};size();addEventListener('resize',()=>{if(low&&innerWidth===W)return;const q=scrollY/VH;unit();size();if(low)scrollTo({top:q*VH,behavior:'instant'})});
 
   let p=dbg??scrollY/VH,last=performance.now(),t0=last,cur='',introT=dbg!==null||p>.3||calm?9:-.3,acc=0,n=0,slow=0,ci=-1,frames=0;
   if(Q.has('intro'))introT=+Q.get('intro');
   const pick=p=>p<.85?'studio':p<4.55?'runway':p<9.95?'strike':p<12?'hangar':'studio';
   const dip=(c,a=.22,b=.28)=>p<c?smooth(seg(p,c-a,c)):1-smooth(seg(p,c,c+b));
-  for(const k in A){ren.compile(A[k].scene,A[k].camera);await tick()} // kaydırırken takılmasın
+  // Isıtma: gölgelendiriciler asıl çizim hedefiyle derlenir, dokular kaydırma başlamadan teker teker yüklenir
+  const texs=S=>{const s=new Set();S.traverse(o=>o.material&&[].concat(o.material).forEach(m=>{for(const q of['map','bumpMap'])if(m[q]?.image)s.add(m[q])}));return s},hot=new Set(),tiny=new THREE.WebGLRenderTarget(48,32,{type:THREE.HalfFloatType,samples:low||weak?2:4}),STOPS={studio:[13.1],runway:[1,2.5,3.2,4.2],strike:[4.7,5.6,6.6,7.9,9],hangar:[10.5]};
+  const warm=async(k,pause)=>{const s=need(k);await pause();ren.setRenderTarget(comp.renderTarget1);const j=ren.compileAsync(s.scene,s.camera);ren.setRenderTarget(null);await Promise.race([j.catch(()=>{}),new Promise(r=>setTimeout(r,1500))]);for(const x of texs(s.scene))if(!hot.has(x)){hot.add(x);ren.initTexture(x);await pause()}
+    for(const q of STOPS[k]){if(cur!==k||dbg!==null||!document.body.classList.contains('ready')){s.update(q,0,1.8);s.camera.updateMatrixWorld();ren.setRenderTarget(tiny);ren.render(s.scene,s.camera);ren.setRenderTarget(null)}await pause()}};
+  if(dbg===null&&!Q.has('fly'))await Promise.race([(async()=>{await warm('studio',tick);await warm('runway',tick)})().catch(console.warn),new Promise(r=>setTimeout(r,4000))]);bar(1);
+  const idle=()=>new Promise(r=>window.requestIdleCallback?requestIdleCallback(()=>r(),{timeout:400}):setTimeout(r,60));
+  if(dbg===null)setTimeout(async()=>{for(const k of['strike','hangar'])await warm(k,idle);tiny.dispose()},2600);
 
   const done=()=>{if(dbg===null||++frames<=3)return false;const c=$('#c'),i=new Image();i.src=c.toDataURL('image/jpeg',.95);i.style.cssText='position:fixed;inset:0;width:100vw;height:100vh';$('#load').remove();c.replaceWith(i);return true};
-  const tune=dt=>{acc+=dt;if(++n===50){const ms=acc/n*1000;if(!document.hidden&&ms>30&&pr>floor){if(++slow>2){pr=Math.max(floor,pr*.9);size();slow=0}}else slow=0;acc=n=0}}; // yavaş bilgisayarda çözünürlüğü düşür
+  // her sahne kendi çözünürlüğünü bulur: yavaşsa kademeli düşer, hızlıysa tam netlikte kalır
+  const top=pr,PR={};const setPr=v=>{if(Math.abs(v-pr)>.01){pr=v;size()}},tune=dt=>{if(dt>.09||document.hidden)return;acc+=dt;if(++n===20){const ms=acc/n*1000;if(ms>20.5&&pr>floor){if(++slow>1||ms>28){PR[cur]=Math.max(floor,pr*(ms>28?.78:.88));setPr(PR[cur]);slow=0}}else slow=0;acc=n=0}},swap=k=>{if(PR[cur]&&!PR[k])PR[k]=Math.min(top,PR[cur]*1.15);cur=k;acc=n=slow=0;setPr(PR[k]??top)};
   onLoad=(k,on)=>A.hangar.setLoad(k,on);
   // ---------- uçuş modu
   const hud=$('#hud'),hg=hud.getContext('2d'),keysOn={};let fly=false,FL=null,black=0;
   const ctl=()=>{const s=FL.st,k=(a,b)=>(keysOn[a]?1:0)-(keysOn[b]?1:0),x=k('ArrowRight','ArrowLeft')+k('KeyD','KeyA'),y=k('ArrowUp','ArrowDown')+k('KeyW','KeyS');if(x||y||ctl.key){s.ix=clamp(x,-1,1);s.iy=clamp(y,-1,1);ctl.key=!!(x||y)}s.ab=!!(keysOn.ShiftLeft||keysOn.ShiftRight||keysOn.Space||ctl.ab)};
   const best=()=>{try{return+localStorage.getItem('f16-en-iyi')||0}catch{return 0}},say=s=>s.toFixed(1).replace('.',',')+' sn';
   const brief=(title,text,btn)=>{$('#flyMsg h2').textContent=title;$('#flyMsg .say').textContent=text;$('#flyGo').textContent=btn;$('#flyBest').textContent=best()?'En iyi skorun: '+say(best()):'';$('#flyMsg').hidden=false};
-  const enter=()=>{if(!FL){FL=flight(low,envT);FL.scene.environment=envT;A.flight=FL;FL.scene.traverse(o=>o.material&&[].concat(o.material).forEach(m=>{if(m.isMeshStandardMaterial){m.userData.e??=m.envMapIntensity;mats.add(m)}}));
+  const enter=()=>{if(!FL){FL=flight(low,envT);FL.scene.environment=envT;A.flight=FL;reg(FL.scene);FL.cockpit.load.then(()=>{reg(FL.scene);const G=FL.cockpit.G;G.position.copy(FL.camera.position);G.visible=true;ren.setRenderTarget(tiny);ren.render(FL.scene,FL.camera);ren.setRenderTarget(null);G.visible=false});
       FL.onEnd=ok=>setTimeout(()=>{if(!fly)return;const s=FL.st,miss=FL.n-s.hit,tot=s.time+miss*5;if(ok){const b=best(),rec=!b||tot<b;if(rec)try{localStorage.setItem('f16-en-iyi',tot)}catch{}brief(rec?'Yeni rekor!':'Parkur bitti',`${s.hit}/${FL.n} kapı, skor ${say(tot)}`+(miss?` (kaçan her kapı +5 sn).`:'.'),'Tekrar uç')}else brief('Uçağı kaybettin',`${s.hit} kapı geçtin. Vadide alçal ama yere yaklaşınca burnu kaldır.`,'Tekrar dene')},ok?700:1400)}
     fly=true;document.body.classList.add('flying');FL.st.mode='hazir';FL.reset();FL.st.mode='hazir';brief('Vadi parkuru',`${FL.n} kapıdan geç, yere çarpma, en kısa sürede bitir.`,'Kalkış');$('#flyGo').focus()};
   const leave=()=>{fly=false;black=0;document.body.classList.remove('flying','dead');$('#flyMsg').hidden=true;last=performance.now()};
@@ -112,7 +125,7 @@ async function boot(){
   const ab=$('#flyAb');ab.onpointerdown=e=>{ctl.ab=true;ab.setPointerCapture(e.pointerId)};ab.onpointerup=ab.onpointercancel=()=>ctl.ab=false;
   const sizeHud=()=>{const d=Math.min(devicePixelRatio,2);if(hud.width!==W*d|0||hud.height!==H*d|0){hud.width=W*d|0;hud.height=H*d|0}hg.setTransform(d,0,0,d,0,0)};
   const flyFrame=(dt,t)=>{
-    const s=FL.st,asp=W/H;if(cur!=='flight'){cur='flight';mats.forEach(m=>m.envMapIntensity=m.userData.e*envI.flight);rp.scene=FL.scene;rp.camera=FL.camera}
+    const s=FL.st,asp=W/H;if(cur!=='flight'){swap('flight');mats.forEach(m=>m.envMapIntensity=m.userData.e*envI.flight);rp.scene=FL.scene;rp.camera=FL.camera}
     ctl();FL.update(dt,t,asp);FL.camera.aspect=asp;FL.camera.updateProjectionMatrix();FL.camera.updateMatrixWorld();glowUniforms.uH.value=H*pr*.5/Math.tan(FL.camera.fov*Math.PI/360);
     const u=grade.uniforms;u.uT.value=t%10;u.uFlash.value=0;black=s.mode==='carpti'?Math.min(1,black+dt/.09):Math.max(0,black-dt/.6);u.uFade.value=black;document.body.classList.toggle('dead',s.mode==='carpti');u.uMode.value=mode;bloom.strength=.28;comp.render();
     sizeHud();drawHud(hg,W,H,FL,mode>0);$('#flyNum').textContent=s.mode==='sayim'?Math.ceil(s.count):'';$('#flyStat').textContent=`${s.hit}/${FL.n} kapı · ${say(s.time)}`;
@@ -123,10 +136,10 @@ async function boot(){
     if(fly){flyFrame(dbg!==null?.016:dt,t);if(done())return;tune(dt);return requestAnimationFrame(frame)}
     const goal=dbg??clamp(scrollY/VH,0,END);p+=(goal-p)*(calm?1:1-Math.exp(-dt*5.5));if(Math.abs(goal-p)<.0004)p=goal;
     if(introT<9&&!Q.has('intro'))introT+=dt/2.3;
-    const asp=W/H,k=pick(p),s=A[k],hero=p<.85;
-    if(k!==cur){cur=k;mats.forEach(m=>m.envMapIntensity=m.userData.e*envI[k]);rp.scene=s.scene;rp.camera=s.camera}
+    const asp=W/H,k=pick(p),s=need(k),hero=p<.85;
+    if(k!==cur){swap(k);mats.forEach(m=>m.envMapIntensity=m.userData.e*envI[k]);rp.scene=s.scene;rp.camera=s.camera}
     let flash=0;
-    if(hero){s.intro(clamp(introT),asp);s.jet.visible=introT<1}else{if(s.jet)s.jet.visible=true;flash=s.update(p,t,asp)||0}
+    if(hero){s.intro(clamp(introT),asp);s.jet.show(introT<1)}else{if(s.jet)s.jet.show(true);flash=s.update(p,t,asp)||0}
     s.camera.aspect=asp;s.camera.updateProjectionMatrix();s.camera.updateMatrixWorld();glowUniforms.uH.value=H*pr*.5/Math.tan(s.camera.fov*Math.PI/360);
     const u=grade.uniforms;u.uT.value=t%10;u.uFlash.value=flash*.85;u.uMode.value=mode;
     u.uFade.value=Math.max(dip(.85,.35,.35),dip(4.55),dip(9.95),dip(12,.2,.2),dip(15,.2,.2));

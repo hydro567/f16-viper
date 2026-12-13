@@ -15,7 +15,7 @@ export function keys(p,k){
 }
 export function canvasTex(w,h,draw,{srgb=true,repeat=false}={}){
   const c=document.createElement('canvas');c.width=w;c.height=h;draw(c.getContext('2d'),w,h);
-  const t=new THREE.CanvasTexture(c);if(srgb)t.colorSpace=THREE.SRGBColorSpace;if(repeat)t.wrapS=t.wrapT=THREE.RepeatWrapping;t.anisotropy=16;return t;
+  const t=new THREE.CanvasTexture(c);if(srgb)t.colorSpace=THREE.SRGBColorSpace;if(repeat)t.wrapS=t.wrapT=THREE.RepeatWrapping;t.anisotropy=8;return t;
 }
 /** Parlayan ışık noktaları (pist lambası, yıldız, sokak lambası) */
 export const glowUniforms={uH:{value:800}};

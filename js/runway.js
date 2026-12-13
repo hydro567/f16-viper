@@ -7,7 +7,7 @@ export function runway(low){
   const S=new THREE.Scene();S.background=new THREE.Color('#05070d');S.fog=new THREE.FogExp2('#080b13',.0021);S.environmentIntensity=.1;
   const R=rng(4),HW=23,WD=new THREE.Group();WD.scale.z=-1;S.add(WD); // dünya z'de aynalı: uçak ekranda sağa gider
   // beton pist dokusu: 46 m x 60 m
-  const conc=canvasTex(low?1536:3072,low?2048:4096,(g,w,h)=>{
+  const conc=canvasTex(low?1536:2304,low?2048:3072,(g,w,h)=>{
     const Z=w/1536;g.scale(Z,Z);w/=Z;h/=Z;g.fillStyle='#8b8b88';g.fillRect(0,0,w,h);
     for(let i=0;i<22000;i++){const v=R()<.5?0:255;g.fillStyle=`rgba(${v},${v},${v},${.02+.04*R()})`;const r=.5+R()*R()*9;g.fillRect(R()*w,R()*h,r,r)}
     for(let y=0;y<10;y++)for(let x=0;x<8;x++){g.fillStyle=`rgba(${R()<.5?'20,20,24':'230,230,225'},${.02+.06*R()})`;g.fillRect(x*w/8,y*h/10,w/8,h/10)}

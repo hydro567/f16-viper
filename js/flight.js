@@ -66,10 +66,10 @@ export function flight(low,env){
           else if(pos.y-1.2<Math.max(ground(pos.x,pos.z),0)){st.mode='carpti';st.shake=1;api.onEnd?.(false)}
         }
       }else if(st.mode==='bitti'){pos.addScaledVector(f,st.spd*dt);pos.y+=30*dt;st.roll*=.98}
-      jet.position.copy(pos);jet.rotation.set(-st.pitch-.03,st.yaw,st.roll);jet.visible=st.mode!=='carpti';jet.burn(st.ab?1:.12+.2*st.thr,t);
+      jet.position.copy(pos);jet.rotation.set(-st.pitch-.03,st.yaw,st.roll);jet.burn(st.ab?1:.12+.2*st.thr,t);
       gates.forEach((g,i)=>{const k=i===st.next?1+.035*Math.sin(t*6):1;g.m.scale.setScalar(k);g.m.material.opacity=g.st?.5:i===st.next?1:.4;g.m.visible=i>=st.next-1&&i<st.next+4});
       jet.updateMatrixWorld(true);st.shake*=Math.exp(-dt*2.5);const n=(st.ab?.06:.015)+st.shake*3;
-      const inside=CK.G.visible=!!(st.view&&CK.ready&&st.mode!=='carpti');jet.visible=!inside&&st.mode!=='carpti';
+      const inside=CK.G.visible=!!(st.view&&CK.ready&&st.mode!=='carpti');jet.show(!inside&&st.mode!=='carpti');
       if(inside){ // baş, dönüşe doğru hafif bakar ve g ile çöker
         CK.G.position.copy(pos);CK.G.quaternion.copy(jet.quaternion);CK.G.updateMatrixWorld(true);CK.update(api,t,dt);
         cam.position.copy(v.set(-st.sx*.018,-(st.g-1)*.0022+Math.sin(t*61)*n*.012,0).applyMatrix4(CK.G.matrixWorld));cam.quaternion.copy(jet.quaternion);cam.rotateY(Math.PI-st.sx*.07);cam.rotateX(-.135);cam.rotateZ(st.roll*.03);cam.fov=60}
