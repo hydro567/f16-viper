@@ -9,11 +9,11 @@ const AW=4000,AH=5200;
 const top=(x,s)=>[(5-x)*200,(s+1)*200], bot=(x,s)=>[2000+(5+x)*200,(s+1)*200];
 const left=(s,z)=>[(s+1)*200,3200+(3.6-z)*200], right=(s,z)=>[(15-s)*200,4200+(3.6-z)*200];
 
-function moonStar(g,x,y,r,fg='#fff',bg='#d3132b'){ // ay yıldız
+export function moonStar(g,x,y,r,fg='#fff',bg='#d3132b'){ // ay yıldız
   g.fillStyle=fg;g.beginPath();g.arc(x-r*.35,y,r,0,7);g.fill();g.fillStyle=bg;g.beginPath();g.arc(x-r*.1,y,r*.8,0,7);g.fill();
   g.fillStyle=fg;g.beginPath();for(let i=0;i<5;i++){const a=Math.PI+i*4*Math.PI/5;g.lineTo(x+r*.82+Math.cos(a)*r*.5,y+Math.sin(a)*r*.5)}g.fill();
 }
-function roundel(g,[x,y],r){for(const[k,c]of[[1,'#b3182b'],[.68,'#e9e6e0'],[.36,'#b3182b']]){g.fillStyle=c;g.beginPath();g.arc(x,y,r*k,0,7);g.fill()}}
+export function roundel(g,[x,y],r){for(const[k,c]of[[1,'#b3182b'],[.68,'#e9e6e0'],[.36,'#b3182b']]){g.fillStyle=c;g.beginPath();g.arc(x,y,r*k,0,7);g.fill()}}
 
 function paint(g,bump){
   const R=rng(16),poly=(m,pts)=>{g.beginPath();pts.forEach((p,i)=>g[i?'lineTo':'moveTo'](...m(...p)));g.closePath()};
@@ -94,7 +94,7 @@ export async function loadJet(low,onProgress){
   proto.traverse(o=>{if(o.isMesh&&o.material.name==='Glass'){o.castShadow=false;o.renderOrder=3}});
 }
 
-const flameMat=()=>new THREE.ShaderMaterial({transparent:true,depthWrite:false,side:THREE.DoubleSide,blending:THREE.AdditiveBlending,uniforms:{uT:{value:0},uP:{value:0}},
+export const flameMat=()=>new THREE.ShaderMaterial({transparent:true,depthWrite:false,side:THREE.DoubleSide,blending:THREE.AdditiveBlending,uniforms:{uT:{value:0},uP:{value:0}},
   vertexShader:`varying vec2 vU;varying vec3 vN,vV;uniform float uP,uT;void main(){vU=uv;vec3 p=position;p.y*=.35+uP*.9+.03*sin(uT*47.);vec4 m=modelViewMatrix*vec4(p,1.);vN=normalMatrix*normal;vV=-m.xyz;gl_Position=projectionMatrix*m;}`,
   fragmentShader:`varying vec2 vU;varying vec3 vN,vV;uniform float uP,uT;void main(){float l=clamp(1.-vU.y,0.,.9999);float f=pow(clamp(abs(dot(normalize(vN),normalize(vV))),.0001,1.),1.6);
     float dia=.55+.45*cos(l*34.-.6);vec3 c=mix(vec3(1.,.55,.22),vec3(.35,.35,1.),smoothstep(.0,.35,l));c=mix(c,vec3(1.,.32,.08),smoothstep(.3,1.,l));
