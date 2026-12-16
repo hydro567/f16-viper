@@ -5,8 +5,8 @@ Kaydırarak keşfedilen 3D F-16 tanıtım sitesi. Uçak modeli Blender'da kodla 
 **Canlı:** https://hydro567.github.io/f16-viper/
 
 - Gece pistinden kalkış, şehir, hangar, teknik görünüm ve özellikler
-- **Türk uçakları:** KAAN, HÜRJET, HÜRKUŞ, KIZILELMA, AKINCI, TB2, ANKA-3 ve AKSUNGUR; her biri ayrı model ve ayrı sahne
-- **Sen uçur:** 14 kapılı vadi parkuru, F-16 tarzı HUD, canlı radar ve harita ekranlı kokpit
+- **Türk uçakları:** KAAN, HÜRJET, HÜRKUŞ, KIZILELMA, AKINCI, TB2, ANKA-3 ve AKSUNGUR; her biri ayrı model (hareketli kanatçık, flap, dümen, iniş takımı, kanopi) ve dört bölümlük ayrı sahne
+- **Sen uçur:** 14 kapılı vadi parkuru, dokuz uçaktan biriyle; F-16 tarzı HUD, F-16 kokpiti, diğerlerinde pilot ya da burun kamerası görüşü
 - **Yükünü seç:** ağırlık ve itki/ağırlık oranı seçime göre değişir
 - **Görüş modları:** normal, gece görüşü, termal (kısayol: V)
 

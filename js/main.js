@@ -10,7 +10,7 @@ import {strike} from './strike.js';
 import {hangar} from './hangar.js';
 import {studio} from './studio.js';
 import {flight,drawHud} from './flight.js';
-import {filo} from './filo.js';
+import {filo,SIRA} from './filo.js';
 import {ARMS,ENG,FILO} from './icerik.js';
 
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
@@ -19,7 +19,7 @@ const Q=new URLSearchParams(location.search),dbg=Q.has('p')?+Q.get('p'):null;
 const low=matchMedia('(max-width:820px),(pointer:coarse)').matches,calm=matchMedia('(prefers-reduced-motion:reduce)').matches;
 // telefonda adres çubuğu açılıp kapanınca innerHeight değişir; kaydırma birimi ve tuval boyu sabit ölçüden alınır
 const measure=u=>{const d=document.createElement('div');d.style.cssText='position:fixed;top:0;width:0;height:100'+u;document.body.append(d);const h=d.offsetHeight;d.remove();return h||innerHeight};
-let VH=innerHeight;const F0=17.9,FN=1.55,F1=F0+FN*8,END=F1+.9,unit=()=>{VH=low?measure('svh'):innerHeight;$('#track').style.height=low?(END+1)*VH+(measure('lvh')-VH)+'px':(END+1)*100+'vh'};unit();
+let VH=innerHeight;const F0=17.9,FN=3.6,F1=F0+FN*8,END=F1+.9,unit=()=>{VH=low?measure('svh'):innerHeight;$('#track').style.height=low?(END+1)*VH+(measure('lvh')-VH)+'px':(END+1)*100+'vh'};unit();
 if('scrollRestoration'in history)history.scrollRestoration='manual';
 
 const tabs=(el,list,cb)=>{el.innerHTML=list.map((a,i)=>`<button type="button" aria-pressed="${!i}">${a.t}</button>`).join('');[...el.children].forEach((b,i)=>b.onclick=()=>cb(i))};
@@ -98,7 +98,7 @@ async function boot(){
   const pick=p=>p<.85?'studio':p<4.55?'runway':p<9.95?'strike':p<12?'hangar':p>=F0&&p<F1?'filo':'studio';
   const dip=(c,a=.22,b=.28)=>p<c?smooth(seg(p,c-a,c)):1-smooth(seg(p,c,c+b));
   // Isıtma: gölgelendiriciler asıl çizim hedefiyle derlenir, dokular kaydırma başlamadan teker teker yüklenir
-  const texs=S=>{const s=new Set();S.traverse(o=>o.material&&[].concat(o.material).forEach(m=>{for(const q of['map','bumpMap'])if(m[q]?.image)s.add(m[q])}));return s},hot=new Set(),tiny=new THREE.WebGLRenderTarget(48,32,{type:THREE.HalfFloatType,samples:low||weak?2:4}),STOPS={studio:[13.1],runway:[1,2.5,3.2,4.2],strike:[4.7,5.6,6.6,7.9,9],hangar:[10.5],filo:[...Array.from({length:8},(_,i)=>F0+FN*(i+.3)),F0+FN*5.5,F0+FN*5.68]},yerel=p=>{const x=clamp((p-F0)/FN,0,7.9999),i=Math.floor(x);return[i,x-i]},ciz=(s,p,t,asp)=>s.kare?(s.ready?s.kare(...yerel(p),t,asp):0):s.update(p,t,asp)||0;
+  const texs=S=>{const s=new Set();S.traverse(o=>o.material&&[].concat(o.material).forEach(m=>{for(const q of['map','bumpMap'])if(m[q]?.image)s.add(m[q])}));return s},hot=new Set(),tiny=new THREE.WebGLRenderTarget(48,32,{type:THREE.HalfFloatType,samples:low||weak?2:4}),STOPS={studio:[13.1],runway:[1,2.5,3.2,4.2],strike:[4.7,5.6,6.6,7.9,9],hangar:[10.5],filo:[...Array.from({length:32},(_,i)=>F0+FN*(i+.3)/4),F0+FN*(5+2.52/4),F0+FN*(3.25/4),F0+FN*(2+2.65/4)]},yerel=p=>{const x=clamp((p-F0)/FN,0,7.9999),i=Math.floor(x);return[i,x-i]},ciz=(s,p,t,asp)=>s.kare?(s.ready?s.kare(...yerel(p),t,asp):0):s.update(p,t,asp)||0;
   const warm=async(k,pause)=>{const s=need(k);if(s.load)await s.load;await pause();if(s.prep)for(let i=0;i<8;i++){s.prep(i);await pause()}ren.setRenderTarget(comp.renderTarget1);const j=ren.compileAsync(s.scene,s.camera);ren.setRenderTarget(null);await Promise.race([j.catch(()=>{}),new Promise(r=>setTimeout(r,1500))]);for(const x of texs(s.scene))if(!hot.has(x)){hot.add(x);ren.initTexture(x);await pause()}
     for(const q of STOPS[k]){if(cur!==k||dbg!==null||!document.body.classList.contains('ready')){ciz(s,q,0,1.8);s.camera.updateMatrixWorld();ren.setRenderTarget(tiny);ren.render(s.scene,s.camera);ren.setRenderTarget(null)}await pause()}};
   if(dbg===null&&!Q.has('fly'))await Promise.race([(async()=>{await warm('studio',tick);await warm('runway',tick)})().catch(console.warn),new Promise(r=>setTimeout(r,4000))]);bar(1);
@@ -112,13 +112,16 @@ async function boot(){
   // ---------- uçuş modu
   const hud=$('#hud'),hg=hud.getContext('2d'),keysOn={};let fly=false,FL=null,black=0;
   const ctl=()=>{const s=FL.st,k=(a,b)=>(keysOn[a]?1:0)-(keysOn[b]?1:0),x=k('ArrowRight','ArrowLeft')+k('KeyD','KeyA'),y=k('ArrowUp','ArrowDown')+k('KeyW','KeyS');if(x||y||ctl.key){s.ix=clamp(x,-1,1);s.iy=clamp(y,-1,1);ctl.key=!!(x||y)}s.ab=!!(keysOn.ShiftLeft||keysOn.ShiftRight||keysOn.Space||ctl.ab)};
-  const best=()=>{try{return+localStorage.getItem('f16-en-iyi')||0}catch{return 0}},say=s=>s.toFixed(1).replace('.',',')+' sn';
+  let UK=(()=>{try{return localStorage.getItem('ucak')||'F16'}catch{return'F16'}})();const bkey=()=>UK==='F16'?'f16-en-iyi':'en-iyi-'+UK,best=()=>{try{return+localStorage.getItem(bkey())||0}catch{return 0}},say=s=>s.toFixed(1).replace('.',',')+' sn';
   const brief=(title,text,btn)=>{$('#flyMsg h2').textContent=title;$('#flyMsg .say').textContent=text;$('#flyGo').textContent=btn;$('#flyBest').textContent=best()?'En iyi skorun: '+say(best()):'';$('#flyMsg').hidden=false};
-  const enter=()=>{if(!FL){FL=flight(low,envT);FL.scene.environment=envT;A.flight=FL;reg(FL.scene);FL.cockpit.load.then(()=>{reg(FL.scene);const G=FL.cockpit.G;G.position.copy(FL.camera.position);G.visible=true;ren.setRenderTarget(tiny);ren.render(FL.scene,FL.camera);ren.setRenderTarget(null);G.visible=false});
-      FL.onEnd=ok=>setTimeout(()=>{if(!fly)return;const s=FL.st,miss=FL.n-s.hit,tot=s.time+miss*5;if(ok){const b=best(),rec=!b||tot<b;if(rec)try{localStorage.setItem('f16-en-iyi',tot)}catch{}brief(rec?'Yeni rekor!':'Parkur bitti',`${s.hit}/${FL.n} kapı, skor ${say(tot)}`+(miss?` (kaçan her kapı +5 sn).`:'.'),'Tekrar uç')}else brief('Uçağı kaybettin',`${s.hit} kapı geçtin. Vadide alçal ama yere yaklaşınca burnu kaldır.`,'Tekrar dene')},ok?700:1400)}
-    fly=true;document.body.classList.add('flying');FL.st.mode='hazir';FL.reset();FL.st.mode='hazir';brief('Vadi parkuru',`${FL.n} kapıdan geç, yere çarpma, en kısa sürede bitir.`,'Kalkış');$('#flyGo').focus()};
-  const leave=()=>{fly=false;black=0;document.body.classList.remove('flying','dead');$('#flyMsg').hidden=true;last=performance.now()};
-  $$('.goFly').forEach(b=>b.onclick=enter);$('#flyExit').onclick=leave;$('#flyGo').onclick=()=>{FL.reset();$('#flyMsg').hidden=true;$('#flyGo').blur()};$('#flyView').onclick=e=>{FL.toggleView();e.currentTarget.blur()};
+  const AD=['F-16',...FILO.map(a=>a.t.replace('BAYRAKTAR ',''))],KD=['F16',...SIRA];$('#flyPick').innerHTML=AD.map(a=>`<button type="button">${a}</button>`).join('');
+  const sec=async k=>{UK=k;try{localStorage.setItem('ucak',k)}catch{}press($('#flyPick'),KD.indexOf(k));if(k==='F16')FL.ucak('F16');else{const s=need('filo');$('#flyGo').disabled=true;await s.load;FL.ucak(k,s.ucak(k));reg(FL.scene);mats.forEach(m=>m.envMapIntensity=m.userData.e*envI.flight);$('#flyGo').disabled=false}document.body.classList.toggle('noab',!FL.tip().ab);$('#flyBest').textContent=best()?'En iyi skorun: '+say(best()):'';FL.reset();FL.st.mode='hazir'};
+  [...$('#flyPick').children].forEach((b,i)=>b.onclick=()=>{sec(KD[i]);b.blur()});
+  const enter=k=>{if(typeof k!=='string')k=UK;if(!FL){FL=flight(low,envT);FL.scene.environment=envT;A.flight=FL;reg(FL.scene);FL.cockpit.load.then(()=>{reg(FL.scene);const G=FL.cockpit.G;G.position.copy(FL.camera.position);G.visible=true;ren.setRenderTarget(tiny);ren.render(FL.scene,FL.camera);ren.setRenderTarget(null);G.visible=false});
+      FL.onEnd=ok=>setTimeout(()=>{if(!fly)return;const s=FL.st,miss=FL.n-s.hit,tot=s.time+miss*5;if(ok){const b=best(),rec=!b||tot<b;if(rec)try{localStorage.setItem(bkey(),tot)}catch{}brief(rec?'Yeni rekor!':'Parkur bitti',`${s.hit}/${FL.n} kapı, skor ${say(tot)}`+(miss?` (kaçan her kapı +5 sn).`:'.'),'Tekrar uç')}else brief('Uçağı kaybettin',`${s.hit} kapı geçtin. Vadide alçal ama yere yaklaşınca burnu kaldır.`,'Tekrar dene')},ok?700:1400)}
+    fly=true;document.body.classList.add('flying');FL.st.mode='hazir';FL.reset();FL.st.mode='hazir';brief('Vadi parkuru',`Uçağını seç. ${FL.n} kapıdan geç, yere çarpma, en kısa sürede bitir.`,'Kalkış');sec(k);$('#flyGo').focus()};
+  const leave=()=>{A.filo?.yenile?.();fly=false;black=0;document.body.classList.remove('flying','dead');$('#flyMsg').hidden=true;last=performance.now()};
+  $$('.goFly').forEach(b=>b.onclick=()=>enter());$('#flyThis').onclick=()=>enter(SIRA[fi]);$('#flyExit').onclick=leave;$('#flyGo').onclick=()=>{FL.reset();$('#flyMsg').hidden=true;$('#flyGo').blur()};$('#flyView').onclick=e=>{FL.toggleView();e.currentTarget.blur()};
   addEventListener('keydown',e=>{if(e.code==='KeyV'&&!e.repeat)setMode(mode+1);if(!fly)return;if(e.code==='Escape')return leave();if(e.code==='KeyC'&&!e.repeat)FL.toggleView();keysOn[e.code]=true;if($('#flyMsg').hidden&&/Arrow|Space/.test(e.code))e.preventDefault()});
   addEventListener('keyup',e=>keysOn[e.code]=false);addEventListener('blur',()=>{for(const k in keysOn)keysOn[k]=false});
   let t0x=0,t0y=0;const pad=$('#fly');
@@ -152,7 +155,7 @@ async function boot(){
     // arayüz
     const ti=hero&&introT>1?1-smooth(seg(p,.15,.6)):0,h=$('#hero');h.style.opacity=ti;h.style.visibility=ti>0?'visible':'hidden';h.classList.toggle('in',introT>1.05);
     for(const q of PAN){const o=win(p,q.a,q.b,.22);q.el.style.opacity=o;q.el.style.visibility=o>.01?'visible':'hidden';q.el.style.setProperty('--y',(1-o)*(p<(q.a+q.b)/2?26:-26)+'px')}
-    if(k==='filo'){setFilo(yerel(p)[0]);$('#filoHud').textContent=s.ready?s.hud:'Uçaklar yükleniyor';$('#filoHud').classList.toggle('bekle',!s.ready)}$('#hedef').style.opacity=k==='filo'&&s.ready?s.kilit||0:0;$('#hedef').classList.toggle('on',(s.kilit||0)>.95);
+    if(k==='filo'){setFilo(yerel(p)[0]);$('#filoHud').textContent=s.ready?s.hud:'Uçaklar yükleniyor';$('#filoSah').textContent=s.ready?s.sah:'';$('#filoHud').classList.toggle('bekle',!s.ready)}$('#hedef').style.opacity=k==='filo'&&s.ready?s.kilit||0:0;$('#hedef').classList.toggle('on',(s.kilit||0)>.95);
     setEng(p<12.75?0:p<13.45?1:p<14.2?2:3);
     const so=win(p,12.35,14.9,.2);$('#spots').style.opacity=so;$('#spots').style.visibility=so>.01?'visible':'hidden';
     if(so>.01)$$('.spot').forEach((b,i)=>{const[x,y]=A.studio.project(i,W,H);b.style.transform=`translate(${x}px,${y}px)`;b.classList.toggle('off',!A.studio.facing(i))});
