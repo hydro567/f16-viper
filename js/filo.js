@@ -2,10 +2,12 @@
 import * as THREE from 'three';
 import {GLTFLoader} from '../vendor/examples/jsm/loaders/GLTFLoader.js';
 import {ac} from './kucuk.js';
-import {flameMat,moonStar,roundel} from './jet.js';
+import {flameMat,moonStar,roundel,makeJet} from './jet.js';
 import {clamp,lerp,seg,smooth,keys,rng,glows,starList,canvasTex} from './util.js';
 
 export const SIRA=['KAAN','HURJET','HURKUS','KIZILELMA','AKINCI','TB2','ANKA3','AKSUNGUR'];
+// uçağa özel sitenin zaman çizelgesi (ekran boyu cinsinden): giriş, tasarım, dört görev bölümü, mühendislik, özellikler, son
+export const TL={g0:2.8,gl:1.6};TL.g1=TL.g0+TL.gl*4;TL.muh=TL.g1;TL.ozl=TL.muh+2.8;TL.son=TL.ozl+1.3;TL.END=TL.son+.9;
 const V=(x,y,z)=>new THREE.Vector3(x,y,z),C=c=>new THREE.Color(c);
 
 // ---------------------------------------------------------------- gövde boyası (metre cinsinden çizilir)
@@ -198,7 +200,7 @@ export function filo(low){
     GECE={t:'#02050f',h:'#10203d',s:[-.4,.35,.6],sc:'#a9c0ff',i:1.5,z:2,a:'#0b1426',b:'#41557a',y:-800,f:.00012,st:1,e:.35,hm:.55,cir:0};
   const gun=[[-.35,'#02040c','#0a1426','#7f9fd8',.9,1],[-.08,'#0b1636','#3a2c48','#ff8a5a',1,.7],[.04,'#24407a','#f08a4e','#ff9a58',2.6,.15],[.22,'#2f68ac','#f0c79a','#ffd9a8',3.8,0],[.6,'#1a56a6','#a9cde8','#fff4e2',4.2,0]];
   let son='',offX=0,offZ=0,lastT=0,gece=0,genis=0;const c0=C(),c1=C(),yon=V(0,0,0);
-  const kur=(k,ov)=>{const a={...AYAR[k],...ov};U.uTop.value.set(a.t);U.uHor.value.set(a.h);U.uSunC.value.set(a.sc);sun.color.set(a.sc);sun.intensity=a.i;yon.set(...a.s).normalize();U.uCir.value=a.cir;G.uK.value=a.z;G.uA.value.set(a.a);G.uB.value.set(a.b);G.uFog.value=a.f;zemin.position.y=a.y;stars.material.uniforms.uI.value=a.st;stars.visible=a.st>0;hemi.intensity=a.hm;hemi.color.set(a.t).lerp(C('#fff'),.35);hemi.groundColor.set(a.b).multiplyScalar(.55);dolgu.intensity=.55;dolgu.position.set(-a.s[0],.35,-a.s[2]);dolgu.color.set(a.h);G.uPist.value=a.pist||0;G.uGemi.value=a.gemi||0;G.uAtis.value=0;G.uKrater.value=0;G.uHalka.value.set(0,0,0);G.uDz.value=0;dag.visible=!!a.dag;dag.position.y=a.y;golge.visible=!!a.pist;golge.position.y=.02;gece=a.st>.6;
+  const kur=(k,ov)=>{const a={...AYAR[k],...ov};U.uTop.value.set(a.t);U.uHor.value.set(a.h);U.uSunC.value.set(a.sc);sun.color.set(a.sc);sun.intensity=a.i;yon.set(...a.s).normalize();U.uCir.value=a.cir;G.uK.value=a.z;G.uA.value.set(a.a);G.uB.value.set(a.b);G.uFog.value=a.f;zemin.position.y=a.y;stars.material.uniforms.uI.value=a.st;stars.visible=a.st>0;hemi.intensity=a.hm;hemi.color.set(a.t).lerp(C('#fff'),.35);hemi.groundColor.set(a.b).multiplyScalar(.55);dolgu.intensity=.55;dolgu.position.set(-a.s[0],.35,-a.s[2]);dolgu.color.set(a.h);G.uPist.value=a.pist||0;G.uGemi.value=a.gemi||0;G.uAtis.value=0;G.uKrater.value=0;G.uHalka.value.set(0,0,0);G.uDz.value=0;dag.visible=!!a.dag;dag.position.y=a.y;golge.visible=!!a.pist;golge.position.y=.02;gece=a.st>.6;dome.visible=zemin.visible=true;S.background=null;yer.visible=tavan.visible=f16.visible=false;bulut.visible=true;golge.material.opacity=.55;
     for(const n of[...SIRA,'ANADOLU'])A[n].g.visible=n===k||(n==='ANADOLU'&&!!a.gemi);for(const n in ES)ES[n].g.visible=false;for(const o of[duman,takla,yel,dal,alan,koni,tekne,sono,...patlar,...izler])o.visible=false;nokta.intensity=0;nokta.color.set('#ff8a3c');for(const m of mats)m.envMapIntensity=m.userData.e*a.e;offX=offZ=0;genis=0;
     const p=A[k];sifirla(p);p.uu=p.rz=undefined;p.ail=p.flap=p.el=p.rud=0;p.g.position.set(0,0,0);p.g.rotation.set(0,0,0,'YXZ');if(k!=='TB2')takim(p,1,k==='AKINCI'||k==='AKSUNGUR');if(p.alev)yan(p,0,0)};
   const bak=(x,y,z,tx,ty,tz,fov)=>{cam.up.set(0,1,0);cam.position.set(x,Math.max(y,zemin.position.y+.7),z);cam.lookAt(tx,ty,tz);cam.fov=fov};
@@ -359,6 +361,106 @@ export function filo(low){
       if(u<.25)kut(2.3,.12,36*m,P.x,P.y,P.z,34);else{const k=smooth(seg(u,.25,.32)),c=pv.copy(M).lerp(Tk,.82);bak(lerp(P.x+30,Tk.x+90*m,k),lerp(P.y+10,Tk.y+28,k),lerp(P.z-40,Tk.z+80,k),lerp(P.x,c.x,k),lerp(P.y,c.y,k),lerp(P.z,c.z,k),lerp(34,46,k))}
       return u<.25?'Hedef tekne tespit edildi':u<.56?'Akıllı mühimmat yolda':'İsabet'}]]};
 
+
+  // ---------------------------------------------------------------- yanından geçen bulutlar: hız ve derinlik hissi
+  const BN=low?40:72,bgeo=new THREE.InstancedBufferGeometry().copy(new THREE.PlaneGeometry(1,1));bgeo.instanceCount=BN;
+  {const o=new Float32Array(BN*4),r=new Float32Array(BN),R=rng(31);for(let i=0;i<BN;i++){o[i*4]=(R()-.5)*1800;o[i*4+1]=-90+R()*230;o[i*4+2]=(R()-.5)*3600;o[i*4+3]=60+R()*130;r[i]=R()}
+    bgeo.setAttribute('o',new THREE.InstancedBufferAttribute(o,4));bgeo.setAttribute('r',new THREE.InstancedBufferAttribute(r,1))}
+  const BU={uSh:{value:V(0,0,0)},uL:{value:1},uSunC:U.uSunC,uHor:U.uHor,uTop:U.uTop,uT:U.uT};
+  const bulut=new THREE.Mesh(bgeo,new THREE.ShaderMaterial({transparent:true,depthWrite:false,uniforms:BU,
+    vertexShader:`attribute vec4 o;attribute float r;uniform vec3 uSh;varying vec2 v;varying float a,sd;
+      void main(){vec3 c=o.xyz;c.x=mod(c.x-uSh.x+900.,1800.)-900.;c.z=mod(c.z-uSh.z+1800.,3600.)-1800.;c.y+=uSh.y;float s=o.w;
+      vec4 m=modelViewMatrix*vec4(c,1.);m.xy+=position.xy*s*vec2(1.7,1.);v=uv;sd=r;float d=-m.z;
+      a=smoothstep(s*.25,s*1.2,d)*smoothstep(1800.,1100.,abs(c.z))*smoothstep(900.,600.,abs(c.x))*smoothstep(s*.45+18.,s*.8+40.,length(c));gl_Position=projectionMatrix*m;}`,
+    fragmentShader:`varying vec2 v;varying float a,sd;uniform vec3 uSunC,uHor,uTop;uniform float uL,uT;${N}
+      void main(){vec2 q=v*2.-1.;float n=fb(q*1.6+sd*17.+vec2(uT*.01,0.))*.62+fb(q*4.2+sd*5.)*.38;float d=length(q*vec2(1.,1.25)-vec2(0.,.1));
+      float al=smoothstep(1.,.3,d+(n-.5)*1.05)*a*.8;if(al<.01)discard;float lit=clamp(.45+q.y*.5+(n-.5)*.7,0.,1.);
+      vec3 c=mix(uHor*.62+uTop*.1,uSunC*1.05+uTop*.06,lit)*uL;gl_FragColor=vec4(c,al);}`}));
+  bulut.frustumCulled=false;bulut.renderOrder=1;bulut.visible=false;S.add(bulut);
+
+  // ---------------------------------------------------------------- vitrin: karanlık hangar, parlak zemin, tavandaki ışık şeritlerinin yansıması
+  const f16=makeJet({gear:true,tanks:false,bombs:false,flame:true});f16.visible=false;S.add(f16);
+  const BG=C('#0b0b0d'),YU={uEye:{value:V(0,0,0)},uCx:{value:new THREE.Vector2()},uL:{value:1},uBg:{value:BG},uYan:{value:1}};
+  const yer=new THREE.Mesh(new THREE.CircleGeometry(160,96).rotateX(-Math.PI/2),new THREE.ShaderMaterial({uniforms:YU,
+    vertexShader:`varying vec3 w;void main(){vec4 q=modelMatrix*vec4(position,1.);w=q.xyz;gl_Position=projectionMatrix*viewMatrix*q;}`,
+    fragmentShader:`varying vec3 w;uniform vec3 uEye,uBg;uniform vec2 uCx;uniform float uL,uYan;${N}
+      void main(){vec2 p=w.xz,d=p-uCx;float r=length(d);vec3 v=normalize(uEye-w);
+      vec3 b=vec3(.10,.104,.112)*(.62+.38*n2(p*.3))*(.9+.1*n2(p*2.7))*(.94+.06*n2(p*13.));
+      vec2 g=abs(fract(p/6.)-.5)*6.;float fw=.02+length(uEye-w)*.0016;b*=1.-.38*smoothstep(fw+.03,.0,min(g.x,g.y));
+      float tr=abs(length(d)-15.);b=mix(b,vec3(.30,.24,.12),smoothstep(.09+fw,.02,tr)*.9);b*=1.+.18*step(r,15.);
+      float pool=exp(-r*r/(2.*20.*20.))+.25*exp(-r*r/(2.*55.*55.));
+      vec3 R=reflect(-v,vec3(0.,1.,0.));vec2 q=p+R.xz*(18./max(R.y,.06))-uCx;float s=0.;
+      for(int i=-1;i<=1;i++){float x=q.x-float(i)*7.5;s+=smoothstep(1.7,.35,abs(x))*smoothstep(28.,21.,abs(q.y));}
+      float fr=.05+.55*pow(1.-max(v.y,0.),4.);float bl=.55+.45*n2(p*1.3);
+      vec3 c=b*(.12+1.25*pool)*uL+vec3(1.,.94,.84)*s*fr*bl*uL*uYan;
+      gl_FragColor=vec4(mix(c,uBg,smoothstep(38.,130.,r)),1.);}`}));
+  yer.renderOrder=-8;yer.visible=false;S.add(yer);
+  // tavan ışık şeritleri: yukarı bakınca görünür
+  const tavan=new THREE.Group();for(const x of[-7.5,0,7.5]){const m=new THREE.Mesh(new THREE.BoxGeometry(1.1,.2,46),new THREE.MeshBasicMaterial({color:C('#fff1dc').multiplyScalar(6)}));m.position.set(x,18,0);tavan.add(m)}tavan.visible=false;S.add(tavan);
+
+  const LISTE=['F16',...SIRA],SP=44,obj=k=>k==='F16'?f16:A[k]?.g,olc={};
+  // vitrindeki duruş: takımlar açık, yerden yükseklik ve boy kutudan bulunur
+  const durus=k=>{const g=obj(k);if(k!=='F16'){const a=A[k];sifirla(a);a.ail=a.flap=a.el=a.rud=0;if(k!=='TB2')takim(a,0,k==='AKINCI'||k==='AKSUNGUR');if(a.alev)yan(a,0,0);a.disc.forEach(d=>d.visible=false)}else{f16.burn(0,0)}g.position.set(0,0,0);g.rotation.set(0,0,0,'YXZ');g.updateMatrixWorld(true)};
+  const olcu=k=>{if(olc[k])return olc[k];durus(k);const g=obj(k),b=new THREE.Box3();g.traverse(o=>{if(o.isMesh&&o.visible&&!o.material.uniforms)b.expandByObject(o,false)});
+    const e=k==='F16'?[9.96,15.06]:A[k].r.userData.a,R=Math.max(e[0],e[1])*.5;return olc[k]={y:-b.min.y,R,c:V(0,(b.max.y+b.min.y)/2,(b.min.z+b.max.z)/2)}};
+  let vk='';const _v=V(0,0,0),_w=V(0,0,0),_t=V(0,0,0);
+  const vitKur=k=>{if(son==='vit'+k)return;son='vit'+k;vk=k;
+    for(const n of[...SIRA,'ANADOLU'])if(A[n])A[n].g.visible=false;for(const n in ES)ES[n].g.visible=false;for(const o of[duman,takla,yel,dal,alan,koni,tekne,sono,bulut,...patlar,...izler])o.visible=false;
+    dome.visible=zemin.visible=dag.visible=stars.visible=false;S.background=BG;yer.visible=true;tavan.visible=false;f16.visible=false;api.mode=api.kilit=api.uzak=api.parla=0;genis=0;offX=offZ=0;
+    golge.visible=true;golge.position.y=.015;golge.material.opacity=.7;sun.color.set('#fff1de');hemi.color.set('#9aa6b8');hemi.groundColor.set('#2a2622');dolgu.color.set('#9cb8ff');nokta.color.set('#ffd9a8');nokta.intensity=0;
+    for(const m of mats)m.envMapIntensity=m.userData.e*1.05;if(k&&k!=='*'){const g=obj(k);if(g){durus(k);g.visible=true}}};
+  // hangar ışıkları: ana ışık, arkadan çizgi ışık, zemin
+  const vitIsik=(T,a,b,c)=>{sun.intensity=3.4*a;dolgu.intensity=2.2*b;hemi.intensity=.32*Math.max(a,.15);YU.uL.value=c;YU.uYan.value=c;sun.target.position.copy(T);sun.position.copy(T).add(_v.set(9,20,15));dolgu.position.set(T.x-12,T.y+7,T.z-16);golge.position.x=T.x;golge.position.z=T.z;YU.uCx.value.set(T.x,T.z);yer.position.set(T.x,0,T.z);tavan.position.set(T.x,0,T.z);YU.uEye.value.copy(cam.position)};
+  const yanSon=(x,t0)=>x<t0?0:x<t0+.03?1:x<t0+.06?.12:x<t0+.1?.9:x<t0+.13?.3:1; // floresan gibi titreyerek yanar
+  const ciftKum=(a,t,k)=>{if(!a||!k)return;kum(a,.32*k*Math.sin(t*2.1),.35*k*(.5+.5*Math.sin(t*.8)),.26*k*Math.sin(t*1.6+1),.3*k*Math.sin(t*1.2+2))};
+  const isiklar=t=>{const bl=(t%1.3<.07||(t+.22)%1.3<.06)?(gece?9:5):.15;for(const m of BEA)m.emissiveIntensity=bl;for(const m of FORM)m.emissiveIntensity=gece?1.8:.15};
+  const kamera=(T,az,el,d,fov,sx,sy,asp)=>{cam.up.set(0,1,0);cam.position.set(T.x+Math.sin(az)*Math.cos(el)*d,Math.max(.45,T.y+Math.sin(el)*d),T.z+Math.cos(az)*Math.cos(el)*d);cam.lookAt(T);cam.fov=fov;cam.setViewOffset(asp,1,-sx*asp,sy,asp,1)};
+
+  // uçak seçme ekranı: dokuz uçak hangarda yan yana, kamera seçilene kayar
+  const spin={};
+  api.secim=(pv,t,asp,dt)=>{vitKur('*');const ci=Math.round(pv),tel=asp<1;
+    LISTE.forEach((k,i)=>{const g=obj(k);if(!g)return;const on=Math.abs(i-pv)<1.25;if(!on){g.visible=false;return}const o=olcu(k);g.visible=true;spin[k]=(spin[k]??0)+(i===ci?dt*.2:0);g.position.set(i*SP,o.y,0);g.rotation.set(0,.5+spin[k],0,'YXZ');
+      if(k==='F16')f16.burn(0,t);else{const a=A[k];if(a.prop.length)pervane(a,0,dt);if(a.n.Goz)a.n.Goz.rotation.y=.5*Math.sin(t*.6+i)}});
+    const i0=clamp(Math.floor(pv),0,LISTE.length-1),i1=Math.min(i0+1,LISTE.length-1),f=pv-i0,ra=k=>obj(k)?olcu(k):{R:7.5,c:V(0,0,0),y:2},A0=ra(LISTE[i0]),B0=ra(LISTE[i1]),R=lerp(A0.R,B0.R,f);
+    _t.set(pv*SP,lerp(A0.c.y+A0.y,B0.c.y+B0.y,f)*.85,0);kamera(_t,.62+.06*Math.sin(t*.17),.12+.02*Math.sin(t*.23),R*(tel?3.9:2.6)+3,tel?40:30,tel?0:.13,tel?.2:.16,asp);
+    vitIsik(_t,1,1,1);isiklar(t);gece=0;return 0};
+
+  // ---------------------------------------------------------------- uçağın kendi sitesi
+  const HS={},hsKey={};
+  // ilgi noktalarına bakan kamera: noktanın yönünden, alttakiler için alçaktan
+  const noktalar=(k,liste)=>{if(HS[k])return HS[k];durus(k);const a=A[k],o=olcu(k),g=a.g;g.updateMatrixWorld(true);
+    return HS[k]=liste.map(h=>{let L;if(Array.isArray(h[3]))L=V(...h[3]);else{const n=a.n[h[3]],b=new THREE.Box3();n.traverse(x=>{if(x.isMesh)b.expandByObject(x,false)});L=b.isEmpty()?n.getWorldPosition(V(0,0,0)):b.getCenter(V(0,0,0))}
+      const d=L.clone().sub(o.c);let az=Math.atan2(d.x,d.z);if(Math.abs(d.x)<o.R*.3)az+=d.z>0?.75:-.75;const el=d.y<-.4?-.12:d.y>.4?.42:.16;return{L,az,el,T:o.c.clone().lerp(L,.5)}})};
+  // kamera yolu: [p, [yön, yükseklik açısı, uzaklık (yarıçap katı), fov, sağa kayma, hedef x,y,z]]
+  const yolu=(k,liste)=>{if(hsKey[k])return hsKey[k];const o=olcu(k),c=o.c,h=noktalar(k,liste);
+    const K=[[0,[.85,.12,3.3,30,0,c.x,c.y,c.z]],[.9,[1.0,.14,3.4,30,0,c.x,c.y,c.z]],[1.55,[-1.3,.14,3.25,30,.17,c.x,c.y,c.z]],[2.3,[-1.6,.1,3.1,30,.17,c.x,c.y,c.z]],[2.8,[-2.75,.05,1.15,42,0,c.x,c.y,c.z-o.R*.3]]];
+    let az=-2.75;const un=x=>{while(x-az>Math.PI)x-=Math.PI*2;while(x-az<-Math.PI)x+=Math.PI*2;az=x;return x};
+    const M=TL.muh;K.push([M,[un(h[0].az),h[0].el,2.3,30,.15,...h[0].T.toArray()]]);
+    h.forEach((q,i)=>{const z=un(q.az);K.push([M+.35+i*.7,[z,q.el,1.75,30,.15,...q.T.toArray()]],[M+.6+i*.7,[z+.08,q.el,1.7,30,.15,...q.T.toArray()]])});
+    const s0=un(-1.55);K.push([TL.ozl+.25,[s0,.09,3.3,30,.2,c.x,c.y,c.z]],[TL.ozl+1.1,[s0+.15,.11,3.2,30,.2,c.x,c.y,c.z]],[TL.son+.25,[un(.6),.04,2.9,32,0,c.x,c.y*.9,c.z]],[TL.END,[un(.8),.08,2.8,32,0,c.x,c.y*.9,c.z]]);
+    return hsKey[k]=K};
+  let akt=-1;
+  api.site=(k,p,t,asp,intro,liste)=>{const dt=clamp(t-lastT,0,.1),tel=asp<1;let b=0;for(let i=0;i<=4;i++)b=Math.max(b,1-smooth(seg(Math.abs(p-(TL.g0+i*TL.gl)),.03,.28)));api.bulut=b;api.hs=-1;api.ofs=tel?0:.05;
+    if(p>=TL.g0&&p<TL.g1){api.yer='gorev';const j=Math.min(3,Math.floor((p-TL.g0)/TL.gl)),u=(p-TL.g0)/TL.gl-j,fl=api.kare(SIRA.indexOf(k),(j+u)/4,t,asp);api.fade=api.uzak;return fl}
+    lastT=t;api.yer='vitrin';api.fade=0;vitKur(k);const a=A[k],o=olcu(k),g=a.g,i=SIRA.indexOf(k);api.prep(i);
+    const K=yolu(k,liste),q=keys(p,K),T=_t.set(q[5],q[6],q[7]);g.position.set(0,o.y,0);g.rotation.set(0,0,0,'YXZ');g.updateMatrixWorld(true);T.y+=o.y;
+    // kamera yaklaşırken (2.3 -> 2.8) burun kalkar, motor güçlenir: buluta dalış
+    const dal=p<TL.g0?smooth(seg(p,2.35,2.8)):0,sx=tel?0:q[4];kamera(T,q[0]+.02*Math.sin(t*.21),q[1]+.012*Math.sin(t*.27),q[2]*o.R*(tel?1.55:1),q[3]+(tel?12:0),sx,tel?(p<TL.muh?.14:.2):-.02-.1*(1-smooth(seg(p,.5,1.3))),asp);
+    if(dal>0){cam.position.y+=dal*o.R*.5;cam.fov+=dal*14}
+    // ışıklar: girişte sırayla yanar
+    const h=p<.6?intro:9;vitIsik(T,yanSon(h,.12),yanSon(h,.34),yanSon(h,.5));
+    // girişte kontrol yüzeyleri test edilir, sonda motor çalışır
+    const son_=smooth(seg(p,TL.son-.1,TL.son+.5)),test=p<1.2?smooth(seg(h,.6,.9))*(1-seg(p,.7,1.2)):son_;
+    a.ail=a.flap=a.el=a.rud=0;kum(a,0,0,0,0);ciftKum(a,t,test);
+    if(a.n.Canopy)kanopi(a,1-son_);
+    if(a.alev){const pw=Math.max(son_*.3,dal*.9);yan(a,pw,t)}if(a.prop.length)pervane(a,Math.max(son_,dal),dt);
+    if(a.n.Goz)a.n.Goz.rotation.y=.6*Math.sin(t*.5);const di=liste.findIndex(x=>x[3]==='DoorL');if(a.n.DoorL&&di>=0){const d=1-Math.abs(p-(TL.muh+.45+di*.7))/.55;kapak(a,smooth(clamp(d*1.8)))}
+    // ilgi noktası
+    if(p>=TL.muh-.1&&p<TL.ozl){api.hs=clamp(Math.round((p-TL.muh-.45)/.7),0,3)}
+    isiklar(t);gece=0;return 0};
+  api.nokta=(k,i,W,H)=>{const h=HS[k]?.[i];if(!h)return[-99,-99,false];const g=A[k].g;_v.copy(h.L);g.localToWorld(_v);const cl=_w.copy(cam.position);g.worldToLocal(cl);const o=olcu(k);
+    const f=cl.sub(o.c).normalize().dot(_t.copy(h.L).sub(o.c).normalize())>-.1;_v.project(cam);return[(_v.x*.5+.5)*W,(-_v.y*.5+.5)*H,f]};
+
   // F0..F1 arası p'yi main.js yerel konuma çevirir: i uçak, q 0..1 ve uçak başına dört bölüm
   api.bolum=4;
   api.kare=(i,q,t,asp)=>{const dt=clamp(t-lastT,0,.1);lastT=t;const k=SIRA[i],a=A[k],L=SAHNE[k];api.prep(i);const x=q*L.length,j=Math.min(L.length-1,Math.floor(x)),u=x-j;
@@ -369,7 +471,8 @@ export function filo(low){
     for(const p of patlar)if(p.visible)p.quaternion.copy(cam.quaternion);
     const bl=(t%1.3<.07||(t+.22)%1.3<.06)?(gece?9:5):.15;for(const m of BEA)m.emissiveIntensity=bl;for(const m of FORM)m.emissiveIntensity=gece?1.8:.15;
     // yazı paneline yer aç: uçak geniş ekranda sağa, telefonda yukarı kayar
-    const tel=asp<1;cam.setViewOffset(asp,1,tel?0:-.15*asp*(1-.35*genis),tel?.17:-.02,asp,1);
+    bulut.visible=!api.mode&&son!=='';BU.uSh.value.set(offX,Math.max(0,zemin.position.y+210),offZ);BU.uL.value=gece?.22:Math.min(1,sun.intensity/3.5);
+    const tel=asp<1;cam.setViewOffset(asp,1,tel?0:-(api.ofs??.15)*asp*(1-.35*genis),tel?.17:-.02,asp,1);
     api.fade=Math.max(1-smooth(seg(u,0,.07)),smooth(seg(u,.93,1)),api.uzak);return api.parla||0};
   api.yenile=()=>{son=''};
   return api;
