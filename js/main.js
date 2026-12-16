@@ -210,7 +210,7 @@ async function boot(){
     if(F){if(hero){s.intro(clamp(introT),asp);s.jet.show(introT<1)}else{if(s.jet)s.jet.show(true);flash=ciz(s,p,t,asp)}}
     else if(s.ready)flash=s.site(SITE,p,t,asp,introT,DETAY[SITE].o);
     s.camera.aspect=asp;s.camera.updateProjectionMatrix();s.camera.updateMatrixWorld();glowUniforms.uH.value=H*pr*.5/Math.tan(s.camera.fov*Math.PI/360);
-    const gor=!F&&s.yer==='gorev';
+    const gor=!F&&(s.yer==='gorev'||s.yer==='giris');
     u.uFlash.value=flash*.85;u.uMode.value=gor&&s.mode&&!mode?s.mode:mode;u.uBul.value=F?0:s.bulut||0;
     u.uFade.value=Math.max(kar,F?Math.max(dip(F1,.01,.2),dip(.85,.35,.35),dip(4.55),dip(9.95),dip(12,.2,.2),dip(15,.2,.2)):s.ready?s.fade:1,!F&&introT<0?1:0);
     u.uVin.value=gor?.4:.75;bloom.strength=F?(k==='hangar'?.1:hero?.25:.36):gor?(SITE==='ANKA3'||SITE==='KAAN'?.26:.14):.12;
