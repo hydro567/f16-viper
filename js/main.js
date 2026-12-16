@@ -101,7 +101,7 @@ async function boot(){
   if(dbg!==null||Q.has('bench')){need('strike');need('hangar');await A.filo.load}
 
   const gl=ren.getContext(),inf=gl.getExtension('WEBGL_debug_renderer_info'),weak=/Intel|UHD|Iris|Vega/i.test(inf?gl.getParameter(inf.UNMASKED_RENDERER_WEBGL):''); // dahili ekran kartı
-  const comp=new EffectComposer(ren,new THREE.WebGLRenderTarget(4,4,{type:THREE.HalfFloatType,samples:low||weak?2:4}));
+  const comp=new EffectComposer(ren,new THREE.WebGLRenderTarget(4,4,{type:THREE.HalfFloatType,samples:4}));
   const rp=new RenderPass(A.filo.scene,A.filo.camera),bloom=new UnrealBloomPass(new THREE.Vector2(4,4),.42,.62,.9),bs=bloom.setSize.bind(bloom);bloom.setSize=(w,h)=>{const z=low||weak?.6:.85;bs(Math.round(w*z),Math.round(h*z))}; // parlama yumuşak olduğu için düşük çözünürlük yeter
   const grade=new ShaderPass({uniforms:{tDiffuse:{value:null},uT:{value:0},uFade:{value:0},uFlash:{value:0},uPx:{value:new THREE.Vector2()},uMode:{value:0},uVin:{value:.75},uBul:{value:0}},
     vertexShader:`varying vec2 v;void main(){v=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
@@ -125,7 +125,7 @@ async function boot(){
        else{l=pow(clamp(l*1.25,0.,1.),.72);c=mix(vec3(.02,.0,.10),vec3(.42,.0,.55),smoothstep(0.,.30,l));c=mix(c,vec3(.95,.25,.12),smoothstep(.25,.55,l));c=mix(c,vec3(1.,.78,.12),smoothstep(.5,.78,l));c=mix(c,vec3(1.,1.,.92),smoothstep(.78,1.,l));}}
       c=mix(c,vec3(1.,.86,.62),uFlash);gl_FragColor=vec4(c*(1.-uFade),1.);}`});
   comp.addPass(rp);comp.addPass(bloom);grade.material.toneMapped=false;comp.addPass(grade);
-  let W=1,H=1,pr=Math.min(devicePixelRatio,2);const floor=Math.min(pr,1)*.85;
+  let W=1,H=1,pr=Math.min(devicePixelRatio,2);const floor=Math.max(Math.min(pr,1),pr*.8); // netlik: ekranın kendi çözünürlüğünün altına inmez
   const size=()=>{W=innerWidth;H=low?measure('lvh'):innerHeight;ren.setPixelRatio(pr);ren.setSize(W,H,false);comp.setPixelRatio(pr);comp.setSize(W,H);grade.uniforms.uPx.value.set(1/(W*pr),1/(H*pr))};size();addEventListener('resize',()=>{if(low&&innerWidth===W)return;const q=scrollY/VH;unit();size();if(low)scrollTo({top:q*VH,behavior:'instant'})});
 
   let p=dbg??scrollY/VH,last=performance.now(),t0=last,cur='',introT=dbg!==null||p>.3||calm?9:-.3,acc=0,n=0,slow=0,ci=-1,ci0='',frames=0,pv=sel,kar=0,sonra=null,fly=false;
@@ -138,7 +138,7 @@ async function boot(){
     if(!anim||calm){yap();return}sonra=yap};
   addEventListener('popstate',()=>{const k=fromHash();if(k!==SITE)siteAc(k)});
   // Isıtma: gölgelendiriciler asıl çizim hedefiyle derlenir, dokular kaydırma başlamadan teker teker yüklenir
-  const texs=S=>{const s=new Set();S.traverse(o=>o.material&&[].concat(o.material).forEach(m=>{for(const q of['map','bumpMap'])if(m[q]?.image)s.add(m[q])}));return s},hot=new Set(),tiny=new THREE.WebGLRenderTarget(48,32,{type:THREE.HalfFloatType,samples:low||weak?2:4});
+  const texs=S=>{const s=new Set();S.traverse(o=>o.material&&[].concat(o.material).forEach(m=>{for(const q of['map','bumpMap'])if(m[q]?.image)s.add(m[q])}));return s},hot=new Set(),tiny=new THREE.WebGLRenderTarget(48,32,{type:THREE.HalfFloatType,samples:4});
   const STOPS={studio:[13.1],runway:[1,2.5,3.2,4.2],strike:[4.7,5.6,6.6,7.9,9],hangar:[10.5],
     filo:[()=>A.filo.secim(0,0,1.8,0),...SIRA.map(k=>()=>A.filo.site(k,1,0,1.8,9,DETAY[k].o)),...Array.from({length:32},(_,i)=>()=>A.filo.kare(i>>2,((i&3)+.3)/4,0,1.8)),()=>A.filo.kare(5,(2+2.65)/4,0,1.8),()=>A.filo.kare(3,3.25/4,0,1.8)]};
   const ciz=(s,p,t,asp)=>s.update(p,t,asp)||0;
@@ -199,7 +199,7 @@ async function boot(){
       const s=need('filo');if(cur!=='filo'){swap('filo');mats.forEach(m=>m.envMapIntensity=m.userData.e*envI.filo);rp.scene=s.scene;rp.camera=s.camera}
       const d=sel-pv;pv+=d*(1-Math.exp(-dt*5));if(Math.abs(d)<.001)pv=sel;s.camera.userData.pr=pr;s.secim(pv,t,asp,dt);
       s.camera.aspect=asp;s.camera.updateProjectionMatrix();s.camera.updateMatrixWorld();glowUniforms.uH.value=H*pr*.5/Math.tan(s.camera.fov*Math.PI/360);
-      if(introT<9)introT+=dt/2.3;u.uFlash.value=0;u.uMode.value=mode;u.uBul.value=0;u.uVin.value=.85;u.uFade.value=Math.max(kar,1-smooth(clamp(introT*1.6)));bloom.strength=.3;comp.render();
+      if(introT<9)introT+=dt/2.3;u.uFlash.value=0;u.uMode.value=mode;u.uBul.value=0;u.uVin.value=.6;u.uFade.value=Math.max(kar,1-smooth(clamp(introT*1.6)));bloom.strength=.12;comp.render();
       $('#seWait').textContent=sel>0&&!s.ready?'Uçaklar yükleniyor…':'';$('#seGo').disabled=sel>0&&!s.ready;
       if(done())return;tune(dt);return requestAnimationFrame(frame)}
     const E=END(),goal=dbg??clamp(scrollY/VH,0,E);p+=(goal-p)*(calm?1:1-Math.exp(-dt*6));if(Math.abs(goal-p)<.0004)p=goal;
@@ -213,7 +213,7 @@ async function boot(){
     const gor=!F&&s.yer==='gorev';
     u.uFlash.value=flash*.85;u.uMode.value=gor&&s.mode&&!mode?s.mode:mode;u.uBul.value=F?0:s.bulut||0;
     u.uFade.value=Math.max(kar,F?Math.max(dip(F1,.01,.2),dip(.85,.35,.35),dip(4.55),dip(9.95),dip(12,.2,.2),dip(15,.2,.2)):s.ready?s.fade:1,!F&&introT<0?1:0);
-    u.uVin.value=gor?.4:.75;bloom.strength=F?(k==='hangar'?.1:hero?.25:.36):gor?(SITE==='ANKA3'||SITE==='KAAN'?.36:.18):.3;
+    u.uVin.value=gor?.4:.75;bloom.strength=F?(k==='hangar'?.1:hero?.25:.36):gor?(SITE==='ANKA3'||SITE==='KAAN'?.26:.14):.12;
     comp.render();
     // arayüz
     const ti=hero&&introT>(F?1:.55)?1-smooth(seg(p,.15,.6)):0,h=$('#hero');h.style.opacity=ti;h.style.visibility=ti>0?'visible':'hidden';h.classList.toggle('in',introT>(F?1.05:.6));
