@@ -4,13 +4,13 @@
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%230b0b0d'/%3E%3Cpath fill='%23efe3c8' d='M16 2l2 9 10 8v3l-9-1-.6 4 4.6 3v1.5l-7-1-7 1V28l4.6-3-.6-4-9 1v-3l10-8z'/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@500;700&display=swap" media="print" onload="this.media='all'">
-<link rel="stylesheet" href="style.css?v=00fa20fa">
-<link rel="modulepreload" href="app.js?v=00fa20fa"><link rel="preload" href="assets/f16.glb" as="fetch" crossorigin></head>
+<link rel="stylesheet" href="style.css?v=c41d9e07">
+<link rel="modulepreload" href="app.js?v=c41d9e07"><link rel="preload" href="assets/f16.glb" as="fetch" crossorigin></head>
 <body>
 <canvas id="c" aria-hidden="true"></canvas>
 <div id="load"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M16 2l2 9 10 8v3l-9-1-.6 4 4.6 3v1.5l-7-1-7 1V28l4.6-3-.6-4-9 1v-3l10-8z"/></svg><i><b id="bar"></b></i></div>
-<header><a id="logo" href="#"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M16 2l2 9 10 8v3l-9-1-.6 4 4.6 3v1.5l-7-1-7 1V28l4.6-3-.6-4-9 1v-3l10-8z"/></svg>F-16 VIPER</a></header>
-<div id="tools"><button id="mode" type="button" title="Kısayol: V">Görüş: <span>Normal</span></button><button class="goFilo" type="button">Türk uçakları</button><button class="goFly" type="button">Sen uçur</button></div>
+<header><a id="logo" href="#"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M16 2l2 9 10 8v3l-9-1-.6 4 4.6 3v1.5l-7-1-7 1V28l4.6-3-.6-4-9 1v-3l10-8z"/></svg><span id="logoAd">HANGAR</span></a></header>
+<div id="tools"><button id="mode" type="button" title="Kısayol: V">Görüş: <span>Normal</span></button><button class="goSec" type="button">Uçak seç</button><button class="goFly" type="button">Sen uçur</button></div>
 <nav id="nav" aria-label="Bölümler"></nav>
 <button id="foot" type="button"><i></i><span id="next">Aşağı kaydır</span></button>
 <main>
@@ -44,12 +44,16 @@
 <article><h3><b>6 DAKİKA</b>Planlanmamış ilk uçuş</h3><p>20 Ocak 1974’teki hızlı taksi testinde uçak kontrolden çıkmaya başlayınca pilot Phil Oestricher kalkmayı seçti ve altı dakika sonra güvenle indi.</p></article>
 <article><h3><b>25+ ÜLKE</b>Hâlâ üretimde</h3><p>İlk uçuşundan elli yıl sonra yeni Block 70 uçakları üretim hattından çıkmaya devam ediyor.</p></article></div></div></section>
 
-<section id="filo" class="pan"><p class="mono">06 — Türk uçakları</p><div id="filoBody"></div><div class="tabs chips" id="filoTabs"></div><p id="filoSah" class="mono"></p><p id="filoHud" class="mono"></p><button id="flyThis" type="button">Bu uçağı uçur</button></section>
+<section id="tkGor" class="pan"><p class="mono">02 — Görev uçuşu</p><p id="tkSah"></p><p id="tkHud"></p></section>
+<div id="tkSpots"></div>
+<section id="tkEng" class="pan"><p class="mono">03 — Mühendislik</p><div class="tabs chips" id="tkEngTabs"></div><div id="tkEngBody"></div></section>
+<section id="tkSpecs" class="pan"><p class="mono">04 — Özellikler</p><h2 id="tkSpH"></h2><dl id="tkSpDl"></dl><p class="not">Değerler açık kaynaklardan derlendi; ≈ işaretliler yaklaşık. Model sadeleştirilmiş bir temsildir.</p></section>
 <div id="hedef" aria-hidden="true"><i></i></div>
 
-<section id="turn" class="pan"><h2>Sıra sende.</h2><p>Gün batımında dar bir vadi ve 14 kapı. F-16’yla ya da Türk uçaklarından biriyle uç.</p><button class="goFly big" type="button">Uçağını seç</button></section>
+<section id="turn" class="pan"><h2>Sıra sende.</h2><p>Gün batımında dar bir vadi ve 14 kapı. Tonoz ve takla serbest.</p><div class="btns"><button class="goFly big" type="button">F-16’yı uçur</button><button class="goSec" type="button">Başka uçak seç</button><button class="goTop" type="button">Baştan izle</button></div></section>
 </main>
-<div id="fly"><canvas id="hud"></canvas><p id="flyStat"></p><b id="flyNum"></b>
-<div id="flyBar"><button id="flyView" type="button">Kamera<span class="pc"> (C)</span></button><button id="flyExit" type="button">Çık<span class="pc"> (Esc)</span></button></div><button id="flyAb" type="button">Art yakıcı</button>
-<div id="flyMsg" hidden><h2></h2><p class="say"></p><ul class="pc"><li><b>Fare</b> veya <b>ok tuşları</b> yön</li><li><b>Shift</b> art yakıcı</li><li><b>Tekerlek</b> gaz</li><li><b>C</b> kokpit, <b>V</b> görüş modu</li></ul><ul class="tel"><li><b>Parmağını sürükle</b> yön</li><li><b>Art yakıcı</b> düğmesini basılı tut</li><li>Telefonu <b>yan çevir</b>, kokpit tam görünür</li></ul><div id="flyPick" class="chips"></div><button id="flyGo" class="big" type="button"></button><p id="flyBest"></p></div></div><div id="track"></div>
-<script type="module" src="app.js?v=00fa20fa"></script></body></html>
+<section id="secim"><p class="mono">Hangar · <span id="seNo"></span></p><h1 id="seAd"></h1><p class="kick" id="seKick"></p><dl class="nums" id="seNums"></dl><div class="btns"><button class="big" id="seGo" type="button"></button><button id="seFly" type="button">Hemen uç</button></div><p id="seWait" class="mono"></p><div id="seList" class="chips"></div><button id="seL" class="ok" type="button" aria-label="Önceki uçak"><i></i></button><button id="seR" class="ok" type="button" aria-label="Sonraki uçak"><i></i></button></section>
+<div id="fly"><canvas id="hud"></canvas><p id="flyStat"></p><p id="flyUyari"></p><b id="flyNum"></b>
+<div id="flyBar"><button id="flyView" type="button">Kamera<span class="pc"> (C)</span></button><button id="flyExit" type="button">Çık<span class="pc"> (Esc)</span></button></div><button id="flyAb" type="button">Art yakıcı</button><div id="flyFig"><button id="flyRoll" type="button">Tonoz<span class="pc"> (R)</span></button><button id="flyLoop" type="button">Takla<span class="pc"> (T)</span></button></div>
+<div id="flyMsg" hidden><h2></h2><p class="say"></p><ul class="pc"><li><b>Fare</b> veya <b>ok tuşları</b> yön</li><li><b>Shift</b> art yakıcı</li><li><b>Q / E</b> dümen, <b>tekerlek</b> gaz</li><li><b>R</b> tonoz, <b>T</b> takla</li><li><b>C</b> kokpit, <b>V</b> görüş modu</li></ul><ul class="tel"><li><b>Parmağını sürükle</b> yön</li><li><b>Art yakıcı</b> basılı tut, <b>Tonoz</b> ve <b>Takla</b> düğmeleri figür yapar</li><li>Telefonu <b>yan çevir</b>, kokpit tam görünür</li></ul><div id="flyPick" class="chips"></div><button id="flyGo" class="big" type="button"></button><p id="flyBest"></p></div></div><div id="track"></div>
+<script type="module" src="app.js?v=c41d9e07"></script></body></html>
