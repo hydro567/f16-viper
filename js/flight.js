@@ -36,7 +36,11 @@ export function flight(low,env){
       vec3 hz=sky(normalize(vec3(-v.x,.03,-v.z)),s);c=mix(c,hz*.92,1.-exp(-pow(dist*.00036,1.5)));gl_FragColor=vec4(c,1.);}`});
   const land=new THREE.Mesh(geo,tm);land.frustumCulled=false;S.add(land);
   S.add(new THREE.HemisphereLight('#7f8fc0','#5a3a26',.9));const sun=new THREE.DirectionalLight('#ffb070',3.4);sun.position.copy(SUN);S.add(sun);const back=new THREE.DirectionalLight('#8fa6dd',.9);back.position.set(.4,.6,-1);S.add(back);
-  const jet=makeJet({gear:false,tanks:false,bombs:false,flame:true});jet.rotation.order='YXZ';S.add(jet);
+  const f16=makeJet({gear:false,tanks:false,bombs:false,flame:true});let jet=f16;jet.rotation.order='YXZ';S.add(jet);
+  // uçak türleri: hız aralığı (m/sn), art yakıcı katkısı, takip kamerası uzaklığı, burun/pilot kamerası yeri
+  const TIP={F16:{v0:190,mn:130,mx:255,ab:85,d:21},KAAN:{v0:200,mn:140,mx:270,ab:95,d:25,goz:[0,1.62,5.4]},HURJET:{v0:175,mn:120,mx:230,ab:70,d:18,goz:[0,1.32,2.8]},HURKUS:{v0:110,mn:75,mx:150,ab:0,d:16,goz:[0,1.48,.6]},
+    KIZILELMA:{v0:170,mn:120,mx:230,ab:0,d:20,goz:[0,-.8,5.5],iha:1},AKINCI:{v0:95,mn:65,mx:125,ab:0,d:28,goz:[0,-1.35,2.9],iha:1},TB2:{v0:72,mn:50,mx:95,ab:0,d:17,goz:[0,-.7,1.95],iha:1},ANKA3:{v0:150,mn:110,mx:200,ab:0,d:17,goz:[0,-.55,2.75],iha:1},AKSUNGUR:{v0:85,mn:60,mx:110,ab:0,d:32,goz:[0,-1.1,4.15],iha:1}};
+  let P=TIP.F16;
 
   const tg=new THREE.TorusGeometry(RAD,1.1,8,56),gates=[];
   for(let i=0;i<GATES;i++){const z=(i+1)*GAP,y=62+34*Math.sin(i*1.9)+(i%4===3?45:0),x=cx(z)+28*Math.sin(i*2.6);const m=new THREE.Mesh(tg,new THREE.MeshBasicMaterial({color:'#ff9d2e',transparent:true}));
@@ -44,16 +48,17 @@ export function flight(low,env){
 
   const st={on:false,mode:'hazir',view:0,ix:0,iy:0,sx:0,sy:0,spd:190,thr:.45,ab:false,time:0,hit:0,next:0,yaw:0,pitch:0,roll:0,g:1,count:0,shake:0};
   const pos=new THREE.Vector3(),f=new THREE.Vector3(),cp=new THREE.Vector3(),look=new THREE.Vector3(),v=new THREE.Vector3();
-  const reset=()=>{Object.assign(st,{mode:'sayim',count:3,spd:190,thr:.45,ab:false,time:0,hit:0,next:0,pitch:0,roll:0,g:1,sx:0,sy:0});pos.set(cx(START),80,START);st.yaw=Math.atan2(cx(START+50)-cx(START),50);gates.forEach(g=>{g.st=0;g.m.material.color.set('#ff9d2e');g.m.material.opacity=1});cp.set(pos.x,pos.y+6,pos.z-30)};
+  const reset=()=>{Object.assign(st,{mode:'sayim',count:3,spd:P.v0,thr:.45,ab:false,time:0,hit:0,next:0,pitch:0,roll:0,g:1,sx:0,sy:0});pos.set(cx(START),80,START);st.yaw=Math.atan2(cx(START+50)-cx(START),50);gates.forEach(g=>{g.st=0;g.m.material.color.set('#ff9d2e');g.m.material.opacity=1});cp.set(pos.x,pos.y+6,pos.z-30)};
   const CK=makeCockpit(S,env,cx,low);
   const api={scene:S,camera:cam,st,pos,gates,reset,n:GATES,
-    cockpit:CK,toggleView(){st.view^=1},
+    cockpit:CK,toggleView(){st.view^=1},tip:()=>P,
+    ucak(k,g){S.remove(jet);jet=g||f16;P=TIP[k];jet.rotation.order='YXZ';S.add(jet)},
     update(dt,t,asp){
-      tm.uniforms.t.value=t;
+      tm.uniforms.t.value=t;st.ab=st.ab&&P.ab>0;
       if(st.mode==='sayim'){st.count-=dt;if(st.count<=0)st.mode='ucus'}
       const fly=st.mode==='ucus',adv=fly||st.mode==='sayim';
       st.sx+=((fly?st.ix:0)-st.sx)*(1-Math.exp(-dt*7));st.sy+=((fly?st.iy:0)-st.sy)*(1-Math.exp(-dt*7));
-      const want=lerp(130,255,st.thr)+(st.ab?85:0);st.spd+=(want-st.spd)*(1-Math.exp(-dt*(want>st.spd?.9:.6)));st.spd-=Math.abs(st.sx)*dt*7;
+      const want=lerp(P.mn,P.mx,st.thr)+(st.ab?P.ab:0);st.spd+=(want-st.spd)*(1-Math.exp(-dt*(want>st.spd?.9:.6)));st.spd-=Math.abs(st.sx)*dt*7;
       if(adv){
         const rate=.62*st.sx*Math.pow(215/st.spd,.4);st.yaw-=rate*dt;
         st.pitch+=(st.sy*.62-st.pitch)*(1-Math.exp(-dt*2.4));st.roll+=(st.sx*1.28-st.roll)*(1-Math.exp(-dt*5));
@@ -69,14 +74,15 @@ export function flight(low,env){
       jet.position.copy(pos);jet.rotation.set(-st.pitch-.03,st.yaw,st.roll);jet.burn(st.ab?1:.12+.2*st.thr,t);
       gates.forEach((g,i)=>{const k=i===st.next?1+.035*Math.sin(t*6):1;g.m.scale.setScalar(k);g.m.material.opacity=g.st?.5:i===st.next?1:.4;g.m.visible=i>=st.next-1&&i<st.next+4});
       jet.updateMatrixWorld(true);st.shake*=Math.exp(-dt*2.5);const n=(st.ab?.06:.015)+st.shake*3;
-      const inside=CK.G.visible=!!(st.view&&CK.ready&&st.mode!=='carpti');jet.show(!inside&&st.mode!=='carpti');
+      const inside=CK.G.visible=!!(st.view&&CK.ready&&st.mode!=='carpti'&&jet===f16),burun=!!(st.view&&jet!==f16&&st.mode!=='carpti');jet.show(!inside&&!(burun&&P.iha)&&st.mode!=='carpti');jet.kontrol?.(-st.sx*.35,st.sy*.3);jet.ic?.(burun);
       if(inside){ // baş, dönüşe doğru hafif bakar ve g ile çöker
         CK.G.position.copy(pos);CK.G.quaternion.copy(jet.quaternion);CK.G.updateMatrixWorld(true);CK.update(api,t,dt);
         cam.position.copy(v.set(-st.sx*.018,-(st.g-1)*.0022+Math.sin(t*61)*n*.012,0).applyMatrix4(CK.G.matrixWorld));cam.quaternion.copy(jet.quaternion);cam.rotateY(Math.PI-st.sx*.07);cam.rotateX(-.135);cam.rotateZ(st.roll*.03);cam.fov=60}
+      else if(burun){cam.position.copy(v.set(...P.goz).applyMatrix4(jet.matrixWorld));cam.quaternion.copy(jet.quaternion);cam.rotateY(Math.PI);cam.rotateX(P.iha?-.06:-.03);cam.fov=P.iha?48:64}
       else if(st.mode==='carpti'){cam.position.y+=dt*9;cam.lookAt(pos)}
-      else{v.set(Math.sin(st.yaw),0,Math.cos(st.yaw));look.copy(pos).addScaledVector(v,-(21+st.spd*.02));look.y+=5.2-st.pitch*9;cp.lerp(look,1-Math.exp(-dt*7));
-        const d=cp.distanceTo(pos);if(d>44)cp.sub(pos).multiplyScalar(44/d).add(pos);cp.y=Math.max(cp.y,Math.max(ground(cp.x,cp.z),0)+3);
-        cam.position.copy(cp);cam.position.x+=Math.sin(t*53)*n;cam.position.y+=Math.sin(t*47)*n;look.copy(pos).addScaledVector(f,40);cam.lookAt(look);cam.rotateZ(-st.roll*.22);cam.fov=56+(st.spd-190)*.06}
+      else{v.set(Math.sin(st.yaw),0,Math.cos(st.yaw));look.copy(pos).addScaledVector(v,-(P.d+st.spd*.02));look.y+=5.2-st.pitch*9;cp.lerp(look,1-Math.exp(-dt*7));
+        const d=cp.distanceTo(pos),dm=P.d*2+2;if(d>dm)cp.sub(pos).multiplyScalar(dm/d).add(pos);cp.y=Math.max(cp.y,Math.max(ground(cp.x,cp.z),0)+3);
+        cam.position.copy(cp);cam.position.x+=Math.sin(t*53)*n;cam.position.y+=Math.sin(t*47)*n;look.copy(pos).addScaledVector(f,40);cam.lookAt(look);cam.rotateZ(-st.roll*.22);cam.fov=56+(st.spd-P.v0)*.06*190/P.v0}
       if(asp<1)cam.fov+=inside?24:16;
       land.material.uniforms.off.value.set(Math.round(pos.x/CELL)*CELL,Math.round((pos.z+NZ*CELL*.36)/CELL)*CELL);tm.uniforms.eye.value.copy(cam.position);sky.position.copy(cam.position);
     }};
