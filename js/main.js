@@ -113,11 +113,7 @@ async function boot(){
       void main(){vec2 d=v-.5;vec3 c=vec3(0.);
       c=T(v);vec3 a=T(v+vec2(uPx.x,0.)),b=T(v-vec2(uPx.x,0.)),e=T(v+vec2(0.,uPx.y)),f=T(v-vec2(0.,uPx.y));
       vec3 lo=min(c,min(min(a,b),min(e,f))),hi=max(c,max(max(a,b),max(e,f)));c=clamp(c+(c*4.-a-b-e-f)*.30,lo*.92,hi*1.06); // kenar taşırmadan keskinleştir
-      if(uBul>.001){ // bulutun içinden geçiş: kenarlardan kapanır, merkeze doğru akar
-       vec2 q=d*vec2(uPx.y/uPx.x,1.);float r=length(q);vec2 o=q/max(r,.001);float z=log(r+.04)*1.6-uT*1.9;
-       vec2 s=o*2.2+vec2(z,z*.63);float n=vn(s)*.5+vn(s*2.1+3.)*.27+vn(s*4.3+7.)*.15+vn(s*8.7)*.08;
-       float m=smoothstep(.42,.74,n*.75+uBul*1.25+r*.45-.62);m=max(m,smoothstep(.82,1.,uBul));
-       c=mix(c,vec3(.80,.83,.88)*(.82+.3*n)+vec3(.06,.04,.0)*(1.-r),m);}
+      if(uBul>.001){c=mix(c,vec3(.93,.94,.96),smoothstep(0.,1.,uBul));} // kısa, sade ışık geçişi
       c*=1.-smoothstep(.25,1.05,dot(d,d)*2.2)*uVin;c+=(h(v*700.)-.5)*.014;
       if(uMode>.5){float l=dot(c,vec3(.3,.59,.11));vec2 q=d*vec2(1.,.62);
        if(uMode>2.5){l=pow(clamp(l*1.15,0.,1.),.8);l+=(h(v*500.)-.5)*.05;l*=.97+.03*sin(v.y*700.);c=vec3(l);}
@@ -125,7 +121,7 @@ async function boot(){
        else{l=pow(clamp(l*1.25,0.,1.),.72);c=mix(vec3(.02,.0,.10),vec3(.42,.0,.55),smoothstep(0.,.30,l));c=mix(c,vec3(.95,.25,.12),smoothstep(.25,.55,l));c=mix(c,vec3(1.,.78,.12),smoothstep(.5,.78,l));c=mix(c,vec3(1.,1.,.92),smoothstep(.78,1.,l));}}
       c=mix(c,vec3(1.,.86,.62),uFlash);gl_FragColor=vec4(c*(1.-uFade),1.);}`});
   comp.addPass(rp);comp.addPass(bloom);grade.material.toneMapped=false;comp.addPass(grade);
-  let W=1,H=1,pr=Math.min(devicePixelRatio,2);const floor=Math.max(Math.min(pr,1),pr*.8); // netlik: ekranın kendi çözünürlüğünün altına inmez
+  let W=1,H=1,pr=Math.min(devicePixelRatio,2);const floor=low?Math.max(Math.min(pr,1),pr*.8):pr; // netlik: ekranın kendi çözünürlüğünün altına inmez
   const size=()=>{W=innerWidth;H=low?measure('lvh'):innerHeight;ren.setPixelRatio(pr);ren.setSize(W,H,false);comp.setPixelRatio(pr);comp.setSize(W,H);grade.uniforms.uPx.value.set(1/(W*pr),1/(H*pr))};size();addEventListener('resize',()=>{if(low&&innerWidth===W)return;const q=scrollY/VH;unit();size();if(low)scrollTo({top:q*VH,behavior:'instant'})});
 
   let p=dbg??scrollY/VH,last=performance.now(),t0=last,cur='',introT=dbg!==null||p>.3||calm?9:-.3,acc=0,n=0,slow=0,ci=-1,ci0='',frames=0,pv=sel,kar=0,sonra=null,fly=false;

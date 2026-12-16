@@ -459,7 +459,7 @@ export function filo(low){
     const s0=un(-1.55);K.push([TL.ozl+.25,[s0,.09,3.3,30,.2,c.x,c.y,c.z]],[TL.ozl+1.1,[s0+.15,.11,3.2,30,.2,c.x,c.y,c.z]],[TL.son+.25,[un(.6),.04,2.9,32,0,c.x,c.y*.9,c.z]],[TL.END,[un(.8),.08,2.8,32,0,c.x,c.y*.9,c.z]]);
     return hsKey[k]=K};
   let akt=-1;
-  api.site=(k,p,t,asp,intro,liste)=>{const dt=clamp(t-lastT,0,.1),tel=asp<1;let b=1-smooth(seg(Math.abs(p-TL.gir),.03,.2));for(let i=0;i<=4;i++)b=Math.max(b,1-smooth(seg(Math.abs(p-(TL.g0+i*TL.gl)),.03,.28)));api.bulut=b;api.hs=-1;api.ofs=tel?0:.05;
+  api.site=(k,p,t,asp,intro,liste)=>{const dt=clamp(t-lastT,0,.1),tel=asp<1;let b=1-smooth(seg(Math.abs(p-TL.gir),.01,.08));for(let i=0;i<=4;i++)b=Math.max(b,1-smooth(seg(Math.abs(p-(TL.g0+i*TL.gl)),.01,.08)));api.bulut=b;api.hs=-1;api.ofs=tel?0:.05;
     if(p<TL.gir){api.yer='giris';api.ofs=0;girI=intro;const fl=oyna(SIRA.indexOf(k),GIRIS[k],'gir'+k,clamp(p/TL.gir),t,asp,0);cam.setViewOffset(asp,1,0,tel?.08:0,asp,1);return fl}
     if(p>=TL.g0&&p<TL.g1){api.yer='gorev';const j=Math.min(3,Math.floor((p-TL.g0)/TL.gl)),u=(p-TL.g0)/TL.gl-j,fl=api.kare(SIRA.indexOf(k),(j+u)/4,t,asp);api.fade=api.uzak;return fl}
     lastT=t;api.yer='vitrin';api.fade=0;vitKur(k);const a=A[k],o=olcu(k),g=a.g,i=SIRA.indexOf(k);api.prep(i);
