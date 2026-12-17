@@ -57,7 +57,7 @@ export function hangar(low){
   const mir=new THREE.Group();mir.scale.y=-1;mir.add(flat(jet.clone(true)));if(!low)mir.add(flat(room.clone(true)),flat(props.clone(true)));S.add(mir);const crane2=mir.getObjectByName('crane');
 
   S.add(new THREE.HemisphereLight('#a9bedd','#4b4236',.55));
-  const sun=new THREE.DirectionalLight('#ffdfa6',4.6);sun.position.set(17,21,17);sun.target.position.set(1,0,-1);sun.castShadow=true;const q=low?1024:3072;sun.shadow.mapSize.set(q,q);
+  const sun=new THREE.DirectionalLight('#ffdfa6',4.6);sun.position.set(17,21,17);sun.target.position.set(1,0,-1);sun.castShadow=true;const q=low?1024:2048;sun.shadow.mapSize.set(q,q);
   Object.assign(sun.shadow.camera,{left:-30,right:30,top:22,bottom:-22,near:1,far:75});sun.shadow.bias=-.0004;sun.shadow.normalBias=.03;S.add(sun,sun.target);
   // kapı kenarı ve direkleri: güneş sadece aralıktan girsin
   const gob=(w,h,x)=>{const o=new THREE.Mesh(new THREE.PlaneGeometry(w,h),new THREE.MeshBasicMaterial({side:2,colorWrite:false,depthWrite:false}));o.castShadow=true;o.position.copy(sun.position).lerp(sun.target.position,.22);o.lookAt(sun.position);o.translateX(x);S.add(o)};

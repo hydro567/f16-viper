@@ -102,7 +102,7 @@ async function boot(){
 
   const gl=ren.getContext(),inf=gl.getExtension('WEBGL_debug_renderer_info'),weak=/Intel|UHD|Iris|Vega/i.test(inf?gl.getParameter(inf.UNMASKED_RENDERER_WEBGL):''); // dahili ekran kartı
   const comp=new EffectComposer(ren,new THREE.WebGLRenderTarget(4,4,{type:THREE.HalfFloatType,samples:4}));
-  const rp=new RenderPass(A.filo.scene,A.filo.camera),bloom=new UnrealBloomPass(new THREE.Vector2(4,4),.42,.62,.9),bs=bloom.setSize.bind(bloom);bloom.setSize=(w,h)=>{const z=low||weak?.6:.85;bs(Math.round(w*z),Math.round(h*z))}; // parlama yumuşak olduğu için düşük çözünürlük yeter
+  const rp=new RenderPass(A.filo.scene,A.filo.camera),bloom=new UnrealBloomPass(new THREE.Vector2(4,4),.42,.62,.9),bs=bloom.setSize.bind(bloom);bloom.setSize=(w,h)=>{const z=low||weak?.45:.55;bs(Math.round(w*z),Math.round(h*z))}; // parlama yumuşak olduğu için düşük çözünürlük yeter
   const grade=new ShaderPass({uniforms:{tDiffuse:{value:null},uT:{value:0},uFade:{value:0},uFlash:{value:0},uPx:{value:new THREE.Vector2()},uMode:{value:0},uVin:{value:.75},uBul:{value:0},uPrev:{value:null},uMix:{value:0}},
     vertexShader:`varying vec2 v;void main(){v=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
     fragmentShader:`varying vec2 v;uniform sampler2D tDiffuse;
@@ -120,8 +120,8 @@ async function boot(){
        else{l=pow(clamp(l*1.25,0.,1.),.72);c=mix(vec3(.02,.0,.10),vec3(.42,.0,.55),smoothstep(0.,.30,l));c=mix(c,vec3(.95,.25,.12),smoothstep(.25,.55,l));c=mix(c,vec3(1.,.78,.12),smoothstep(.5,.78,l));c=mix(c,vec3(1.,1.,.92),smoothstep(.78,1.,l));}}
       c=mix(c,vec3(1.,.86,.62),uFlash);c*=1.-uFade;if(uMix>.001)c=mix(c,texture2D(uPrev,v).rgb,uMix);gl_FragColor=vec4(c,1.);}`});
   comp.addPass(rp);comp.addPass(bloom);grade.material.toneMapped=false;comp.addPass(grade);
-  let snap=null,mixT=0,gecis='';const _db=new THREE.Vector2(),_z=new THREE.Vector2();
-  let W=1,H=1,pr=Math.min(devicePixelRatio,2);const floor=low?Math.max(Math.min(pr,1),pr*.8):pr; // netlik: ekranın kendi çözünürlüğünün altına inmez
+  let snap=null,mixT=0,gecis='',snapN=0;const _db=new THREE.Vector2(),_z=new THREE.Vector2();
+  let W=1,H=1,pr=Math.min(devicePixelRatio,2);const floor=low?Math.max(Math.min(pr,1),pr*.8):Math.max(Math.min(pr,1),pr*.8); // netlik önce; ancak kare hızı düşerse en fazla %20 iner
   const size=()=>{W=innerWidth;H=low?measure('lvh'):innerHeight;ren.setPixelRatio(pr);ren.setSize(W,H,false);comp.setPixelRatio(pr);comp.setSize(W,H);grade.uniforms.uPx.value.set(1/(W*pr),1/(H*pr));ren.getDrawingBufferSize(_db);if(snap)snap.dispose();snap=new THREE.FramebufferTexture(_db.x,_db.y);grade.uniforms.uPrev.value=snap;mixT=0};size();addEventListener('resize',()=>{if(low&&innerWidth===W)return;const q=scrollY/VH;unit();size();if(low)scrollTo({top:q*VH,behavior:'instant'})});
 
   let p=dbg??scrollY/VH,last=performance.now(),t0=last,cur='',introT=dbg!==null||p>.3||calm?9:-.3,acc=0,n=0,slow=0,ci=-1,ci0='',frames=0,pv=sel,kar=0,sonra=null,fly=false;
@@ -212,7 +212,7 @@ async function boot(){
     // sahne değişince kararma yerine son kare yumuşakça yenisine karışır
     const anah=F?k+'|'+[.85,4.55,9.95,12,15,F1].filter(c=>p>=c).length:SITE+'|'+s.yer+'|'+(s.yer==='gorev'?s.sah:'');if(gecis&&anah!==gecis&&snap&&t>.5)mixT=1;gecis=anah;u.uMix.value=smooth(clamp(mixT));mixT=Math.max(0,mixT-dt/.6);
     u.uVin.value=gor?.4:.75;bloom.strength=F?(k==='hangar'?.1:hero?.25:.36):gor?(SITE==='ANKA3'||SITE==='KAAN'?.26:.14):.12;
-    comp.render();if(mixT<=0&&snap)ren.copyFramebufferToTexture(_z,snap);
+    comp.render();if(mixT<=0&&snap&&++snapN%5===0)ren.copyFramebufferToTexture(_z,snap); // geçiş için son kare: her 5 karede bir yeter
     // arayüz
     const ti=hero&&introT>(F?1:.55)?1-smooth(seg(p,.15,.6)):0,h=$('#hero');h.style.opacity=ti;h.style.visibility=ti>0?'visible':'hidden';h.classList.toggle('in',introT>(F?1.05:.6));
     for(const q of PAN){const o=win(p,q.a,q.b,.22);q.el.style.opacity=o;q.el.style.visibility=o>.01?'visible':'hidden';q.el.style.setProperty('--y',(1-o)*(p<(q.a+q.b)/2?26:-26)+'px')}
