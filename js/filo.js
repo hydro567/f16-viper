@@ -36,9 +36,7 @@ function boya(name,[S,L,H,zt],w){
     const q=g.createLinearGradient(S/2-.9,0,S/2+1.9,0);q.addColorStop(0,b.c2+'00');q.addColorStop(.5,b.c2);q.addColorStop(1,b.c2+'00');g.fillStyle=q;g.fillRect(S/2-.9,1.5,2.8,L);
     if(b.burun){g.fillStyle=b.burun[0];g.fillRect(0,0,W,.5+b.burun[1]);for(const m of[left,right]){const a=m(-1,zt),c=m(b.burun[1],zt-H);g.fillRect(Math.min(a[0],c[0]),a[1],Math.abs(a[0]-c[0]),H)}}
     if(b.serit)for(const m of[left,right]){g.fillStyle=b.serit[0];g.beginPath();[[.2,b.serit[1]],[L*.6,b.serit[1]+b.serit[2]],[L,b.serit[1]+1.1],[L,b.serit[1]+.85],[L*.6,b.serit[1]-b.serit[2]*.8],[.2,b.serit[1]-b.serit[2]*.7]].forEach((p,i)=>g[i?'lineTo':'moveTo'](...m(...p)));g.fill()}
-    for(const h of b.hat)for(const s of[1,-1])line(top,h.map(([x,y])=>[x*s,y]),.022,.55);
-    for(const s of b.enine){const w2=b.zik?.14:0,a=[];for(let x=-.8;x<=.8;x+=.2)a.push([x,s+(Math.round(x*5)&1?w2:0)]);line(top,a);for(const m of[left,right]){const c=[];for(let z=-1.1;z<=.8;z+=.2)c.push([s+(Math.round(z*5)&1?w2*.7:0),z]);line(m,c,.018,.42)}}
-    for(let i=0;i<16;i++){const x=(R()-.5)*S*.75,s=L*(.25+.6*R()),a=.12+R()*.2;line(top,[[x,s],[x+a,s],[x+a,s+a*1.3],[x,s+a*1.3],[x,s]],.012,.3)}
+    // çizgiler artık panel.js ile gövdeye düz çiziliyor; dokuda yamuk görünüyordu
     // işaretler
     for(const m of[left,right]){
       if(b.fin){const[a,c]=m(...b.fin),w2=b.fs,h=w2*.66;g.save();g.translate(a,c);g.fillStyle='#c8102e';g.fillRect(-w2/2,-h/2,w2,h);moonStar(g,-w2*.05,0,w2*.18,'#fff','#c8102e');g.restore()}
