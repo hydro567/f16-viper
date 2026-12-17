@@ -12,12 +12,27 @@ M['Window'] = mat('Window', (.02, .03, .04), .1, .6)
 M['Disc'] = mat('Disc', (.10, .10, .10), .5, 0, .16)
 M['Beacon'] = mat('Beacon', (.5, .02, .02), .3, 0, 1, (1, .05, .03), 3)
 M['Form'] = mat('Form', (.25, .32, .26), .4, 0, 1, (.55, 1, .6), 1.2)
-from mathutils import Matrix
+from mathutils import Matrix, Vector
+from mathutils.bvhtree import BVHTree
+GOVDE = None
+def sakla(vf):
+    global GOVDE; GOVDE = BVHTree.FromPolygons([Vector(v) for v in vf[0]], [f for f in vf[1] if len(f) <= 4])
+    return vf
+def yanx(s, z):
+    """govdenin s, z yuksekligindeki yari genisligi"""
+    h = GOVDE.ray_cast(Vector(P(5, s, z)), Vector((-1, 0, 0))) if GOVDE else (None,)
+    return h[0].x if h[0] is not None else 9
+def maxw(s, z):
+    return max(yanx(s, z - d) for d in np.linspace(-.1, 1.4, 16) if yanx(s, z - d) < 9) if GOVDE else 9
+def ustz(x, s):
+    h = GOVDE.ray_cast(Vector(P(x, s, 9)), Vector((0, 0, -1))) if GOVDE else (None,)
+    return h[0].z if h[0] is not None else None
 D = None; ROOT = None; BODY = 'Body'
 
 def start(name, L, S, H, ztop, rgb, s0):
     """yeni ucak: L uzunluk, S aciklik, H yan gorunus yuksekligi"""
-    global D, ROOT, BODY, S0
+    global D, ROOT, BODY, S0, GOVDE
+    GOVDE = None
     S0 = s0; D = (S, L, H, ztop); ROOT = empty(name); BODY = 'Body_' + name
     M[BODY] = mat(BODY, rgb, .5, .2)
     ROOT['a'] = [float(x) for x in (S, L, H, ztop, s0)]
@@ -54,7 +69,7 @@ def hull(name, K, n=70, m=44, cut=None):
     cs = [curve([(k[0], k[i]) for k in K]) for i in range(1, 7)]; a, b = K[0][0], K[-1][0]
     ss = a + (b - a) * (1 - np.cos(np.linspace(0, pi / 2, 14))) * .12
     ss = list(ss) + list(np.linspace(ss[-1], b, n)[1:])
-    o = part(name, loft([sect(s, *[c(s) for c in cs], m) for s in ss]))
+    o = part(name, sakla(loft([sect(s, *[c(s) for c in cs], m) for s in ss])))
     if cut:
         s0, s1, w, z = cut; bm = bmesh.new(); bm.from_mesh(o.data)
         def hit(q): c = q.calc_center_median(); return s0 < c.y + S0 < s1 and abs(c.x) < w and c.z > z
@@ -82,7 +97,7 @@ def gizli(name, K, n=150, cut=None):
         lo = chaikin([(xc, zc), (xl, zl), (xb, zbo), (0, zb)])
         half = up + lo[1:]
         rings.append([P(x, s, z) for x, z in half] + [P(-x, s, z) for x, z in half[-2:0:-1]])
-    o = part(name, loft(rings), sharp=28)
+    o = part(name, sakla(loft(rings)), sharp=28)
     if cut:
         s0, s1, w, z = cut; bm = bmesh.new(); bm.from_mesh(o.data)
         def hit(q): c = q.calc_center_median(); return s0 < c.y + S0 < s1 and abs(c.x) < w and c.z > z
@@ -201,14 +216,19 @@ def canopy(s0, s1, w, zf, h, seats, side=False):
     for i in range(n + 1):
         u = i / n; s = s0 + (s1 - s0) * u; k = max(.015, max(0, sin(pi * u ** .9)) ** .55)
         ww = w * max(.03, min(1, sin(pi * min(max(u, .004), .996)) * 1.75) ** .6)
-        R.append([P(ww * math.copysign(abs(cos(a)) ** .92, cos(a)), s, zf(s) + h * k * max(0, sin(a)) ** .92) for a in np.linspace(0, pi, 21)])
+        zt = zf(s) + h * k; zb = zf(s)
+        if GOVDE:   # cam govdeden tasmasin: kenari, govdenin cami tasiyacak kadar genis oldugu yere indir
+            for d in np.linspace(0, .4, 41):
+                if yanx(s, zf(s) - d) * .95 >= ww: break
+            zb = zf(s) - d; ww = min(ww, yanx(s, zb) * .95); zb -= .02
+        R.append([P(ww * math.copysign(abs(cos(a)) ** .92, cos(a)), s, zb + (zt - zb) * max(0, sin(a)) ** .92) for a in np.linspace(0, pi, 21)])
     rail = [tube(R[i][j], R[i + 1][j], .028, n=6) for j in (0, 20) for i in range(1, n - 1)]
     for b in ([.30] if len(seats) < 2 else [.24, .53]):
         q = R[int(b * n)]; rail += [tube(q[i], q[i + 1], .024, n=6) for i in range(20)]
     gl = (loft(R, False, False, closed=False), 'Glass'); fr = (merge(rail), 'Dark')
     if side: hinged('Canopy', [gl, fr], P(-w, s0 + .3, zf(s0 + .3)), P(-w, s1 - .1, zf(s1 - .1)))
     else: hinged('Canopy', [gl, fr], P(-1, s1 - .05, zf(s1 - .05) + .05), P(1, s1 - .05, zf(s1 - .05) + .05))
-    part('Tub', loft([[P(x * w * .97 * max(.03, min(1, sin(pi * (s - s0) / (s1 - s0)) * 1.75) ** .6), s, z) for x, z in ((-1, zf(s) - .02), (-.92, zf(s0) - .5), (.92, zf(s0) - .5), (1, zf(s) - .02))] for s in np.linspace(s0 + .06, s1 - .06, 16)], closed=False, cap0=False, cap1=False), 'Cockpit', smooth=False)
+    part('Tub', loft([[P(x * min(w * .97 * max(.03, min(1, sin(pi * (s - s0) / (s1 - s0)) * 1.75) ** .6), maxw(s, zf(s)) * .88), s, z) for x, z in ((-1, zf(s) - .02), (-.92, zf(s0) - .5), (.92, zf(s0) - .5), (1, zf(s) - .02))] for s in np.linspace(s0 + .06, s1 - .06, 16)], closed=False, cap0=False, cap1=False), 'Cockpit', smooth=False)
     for i, (s, z) in enumerate(seats):
         part('Panel%d' % i, box(-w * .8, w * .8, s - .75, s - .6, z - .7, z - .16), 'Dark', smooth=False)
         part('Seat%d' % i, merge([box(-.2, .2, s + .16, s + .32, z - .85, z + .06), box(-.12, .12, s + .14, s + .28, z + .0, z + .13)]), 'Dark', smooth=False)
@@ -405,19 +425,37 @@ start('ANKA3', 7.6, 12.5, 2, 1.1, (.24, .26, .28), 3.9)
 duz = lambda k: (lambda x: float(np.mean([np.interp(abs(x + d), [a[0] for a in k], [a[1] for a in k]) for d in np.linspace(-.12, .12, 7)])))
 lex = duz([(0,0),(6.0,4.95),(6.25,5.5),(6.6,6.3)]); tex = duz([(0,7.55),(2.45,4.15),(6.25,6.45),(6.6,6.66)])
 hu = curve([(0,.62),(.6,.56),(1.2,.36),(2,.19),(3,.12),(6.25,.02)]); hd = curve([(0,.50),(.7,.46),(1.4,.28),(2.2,.15),(3,.10),(6.25,.02)])
+# govde kanatla tek parca: ortada sirt tumsegi (motor), altta silah yuvasi kabarikligi
+th = lambda u: 2.2 * u ** .72 * (1 - u) ** .95 + .012
+sm = lambda a, b, x: (lambda t: t * t * (3 - 2 * t))(min(max((x - a) / (b - a), 0), 1))
+Bs = lambda a: math.exp(-(a / .95) ** 2.6); bu = lambda u: sm(.10, .34, u) * (1 - sm(.46, .93, u)) * (1 + .25 * sm(.34, .6, u) * (1 - sm(.6, .93, u)))
+Bk = lambda a: math.exp(-(a / .85) ** 2.4); bk = lambda u: sm(.22, .38, u) * (1 - sm(.62, .82, u))
+def zup(x, s):
+    a = abs(x); l, t = lex(a), tex(a); u = min(max((s - l) / (t - l), 0), 1)
+    return hu(a) * th(u) + .52 * Bs(a) * bu(u)
 R = []
-for x in np.linspace(-6.25, 6.25, 91):
+for x in np.linspace(-6.25, 6.25, 125):
     a = abs(x); l, t = lex(a), tex(a)
-    uu = (1 - np.cos(np.linspace(0, pi, 24))) / 2; th = 2.2 * uu ** .72 * (1 - uu) ** .95 + .012; pr = list(zip(uu, th))
-    R.append([P(x, l + (t - l) * q, hu(a) * h) for q, h in pr] + [P(x, l + (t - l) * q, -hd(a) * h) for q, h in pr[-2:0:-1]])
+    uu = (1 - np.cos(np.linspace(0, pi, 36))) / 2
+    up = [P(x, l + (t - l) * q, hu(a) * th(q) + .52 * Bs(a) * bu(q)) for q in uu]
+    dn = [P(x, l + (t - l) * q, -(hd(a) * th(q) + .14 * Bk(a) * bk(q))) for q in uu[-2:0:-1]]
+    R.append(up + dn)
 part('Fuselage', loft(R), sharp=50)
-part('Hump', loft([sect(s, w, t, .2, .3, 2, 2, 30) for s, w, t in ((1.75,.50,.80),(1.80,.56,.92),(2.4,.64,.98),(3.6,.62,.90),(5.0,.52,.62),(6.2,.40,.32),(6.9,.3,.14))]))
-part('HumpIn', loft([sect(s, .44, .85, .42, .5, 2, 2, 30) for s in (1.742, 1.76)]), 'Dark')
+# sirt hava girisi: alcak, genis, agzi egik; arkasi govdeye karisir
+def agiz(s, k=1.):
+    f = max(0, 1 - (s - 1.85) / 1.25); h = .24 * f ** 1.4 + .004; z0 = zup(0, s) - .07
+    q = quad([(-.46, z0), (.46, z0), (.30 + .06 * f, z0 + .07 + h), (-.30 - .06 * f, z0 + .07 + h)], s, k=k)
+    return [P(x, y - .22 * (z - z0) * f, z) for x, y, z in q]
+part('Intake', loft([agiz(1.85, .9)] + [agiz(s) for s in np.linspace(1.88, 3.1, 24)], cap0=False), sharp=50)
+o = part('IntakeDuct', loft([agiz(s, .9 - .35 * (s - 1.85) / 1.4) for s in np.linspace(1.85, 3.25, 8)], cap0=False), 'Dark'); o.data.flip_normals()
+# yassi egzoz yarigi, firar kenarinin hemen onunde, ustten bakinca saklanir
+part('Egzoz', loft([[P(x, s, zup(x, s) + .008) for x in np.linspace(-.44, .44, 12)] for s in np.linspace(5.95, 6.6, 6)], False, False, closed=False), 'NozzleIn')
+part('EoDas', merge([revolve([(s - .1, .002), (s - .06, .04), (s + .06, .04), (s + .1, .002)], x, z, 12) for s, x, z in ((1.0, 0, -.3), (4.4, .9, zup(.9, 4.4)))]), 'Seeker')
 doors('Door', .45, 2.5, 4.4, -.425); store('Bomb', 0, 2.6, -.33, 1.6, .10)
 for k, t in ((1, 'L'), (-1, 'R')):
     hinged('Elev' + t, [(surf([(k * x, .0, tex(x) - .55, tex(x) + .015, .03) for x in np.linspace(3.0, 5.9, 7)], 6), None)], P(k * 3.0, tex(3.0) - .55, 0), P(k * 5.9, tex(5.9) - .55, 0))
 gear('GearN', [(0, 1.9, -.3, -1.3)], .16, .06); gear('GearM', [(1.25, 4.7, -.2, -1.3), (-1.25, 4.7, -.2, -1.3)], .2, .07)
-detay(blades=[(0, 5.2, .3, .14), (0, 3.2, -.42, .13, True)], beacon=[(5.6, .28)])
+detay(blades=[(0, 5.2, zup(0, 5.2) - .01, .14), (0, 3.2, -.44, .13, True)], beacon=[(5.6, zup(0, 5.6))])
 ball('Goz', 0, 1.15, -.36, .15)
 nav(6.2, 5.8, 0)
 
