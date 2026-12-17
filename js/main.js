@@ -59,13 +59,13 @@ function siteMetin(){
     PAN=[['#card',2,3],['#arms',8.45,9.85],['#crew',10.15,11.85],['#load2',10.15,11.85],['#eng',12.1,14.95],['#specs',15.45,17],['#turn',F1+.12,99]]}
   else{const a=FILO[i-1],d=DETAY[k];
     $('#hero').innerHTML=`<p class="mono">${a.k}</p><h1>${a.t.replace('BAYRAKTAR ','')}</h1><p>${d.alt}</p>`;
-    $('#card').innerHTML=`<p class="mono">01 — Tasarım</p><h2>${d.bas}</h2><p>${a.d}</p>${nums(a.s)}`;
+    $('#card').innerHTML=`<p class="mono">02 — Tasarım</p><h2>${d.bas}</h2><p>${a.d}</p>${nums(a.s)}`;
     $('#tkEngTabs').innerHTML=d.o.map((o,j)=>`<button type="button">${String(j+1).padStart(2,'0')}</button>`).join('');[...$('#tkEngTabs').children].forEach((b,j)=>b.onclick=()=>go(TL.muh+.45+j*.7));
     $('#tkSpots').innerHTML=d.o.map((o,j)=>`<button class="spot" type="button" aria-label="${o[0]}"><i></i><b>${String(j+1).padStart(2,'0')}</b></button>`).join('');[...$('#tkSpots').children].forEach((b,j)=>b.onclick=()=>go(TL.muh+.45+j*.7));hsI=-1;
     $('#tkSpH').textContent='Rakamlarla '+a.t.replace('BAYRAKTAR ','');$('#tkSpDl').innerHTML=d.tb.map(x=>`<div><dt>${x[0]}</dt><dd>${x[1]}</dd></div>`).join('');
     $('#turn').innerHTML=`<h2>Sıra sende.</h2><p>${ekA(k)} gün batımında dar bir vadide uçur: 14 kapı, tonoz ve takla serbest.</p><div class="btns"><button class="goFly big" type="button">${ekA(k)} uçur</button><button class="goSec" type="button">Başka uçak seç</button><button class="goTop" type="button">Baştan izle</button></div>`;
-    CH=[[0,'Giriş',0],[.9,'Tasarım',1.75],[TL.g0-.2,'Görev uçuşu',TL.g0+.35],[TL.muh,'Mühendislik',TL.muh+.45],[TL.ozl,'Özellikler',TL.ozl+.6],[TL.son,'Sıra sende',TL.END]];
-    PAN=[['#card',1.2,2.4],['#tkGor',TL.g0+.08,TL.g1-.08],['#tkEng',TL.muh+.15,TL.ozl-.05],['#tkSpecs',TL.ozl+.15,TL.son-.05],['#turn',TL.son+.15,99]]}
+    CH=[[0,'Giriş',0],[TL.g0-.1,'Görev uçuşu',TL.g0+.35],[TL.kart,'Tasarım',TL.kart+.8],[TL.muh,'Mühendislik',TL.muh+.45],[TL.ozl,'Özellikler',TL.ozl+.6],[TL.son,'Sıra sende',TL.END]];
+    PAN=[['#card',TL.kart+.35,TL.muh-.15],['#tkGor',TL.g0+.08,TL.g1-.08],['#tkEng',TL.muh+.15,TL.ozl-.05],['#tkSpecs',TL.ozl+.15,TL.son-.05],['#turn',TL.son+.15,99]]}
   PAN=PAN.map(([s,a,b])=>({el:$(s),a,b}));
   $('#nav').innerHTML=CH.map(c=>`<button type="button" aria-label="${c[1]}"><span>${c[1]}</span></button>`).join('');[...$('#nav').children].forEach((b,i)=>b.onclick=()=>go(CH[i][2]));
 }
@@ -121,7 +121,7 @@ async function boot(){
       c=mix(c,vec3(1.,.86,.62),uFlash);c*=1.-uFade;if(uMix>.001)c=mix(c,texture2D(uPrev,v).rgb,uMix);gl_FragColor=vec4(c,1.);}`});
   comp.addPass(rp);comp.addPass(bloom);grade.material.toneMapped=false;comp.addPass(grade);
   let snap=null,mixT=0,gecis='',snapN=0;const _db=new THREE.Vector2(),_z=new THREE.Vector2();
-  let W=1,H=1,pr=Math.min(devicePixelRatio,2);const floor=low?Math.max(Math.min(pr,1),pr*.8):Math.max(Math.min(pr,1),pr*.8); // netlik önce; ancak kare hızı düşerse en fazla %20 iner
+  let W=1,H=1,pr=Math.min(devicePixelRatio,2);let floor=low?Math.max(Math.min(pr,1),pr*.8):Math.max(Math.min(pr,1),pr*.8); // netlik önce; ancak kare hızı düşerse en fazla %20 iner
   const size=()=>{W=innerWidth;H=low?measure('lvh'):innerHeight;ren.setPixelRatio(pr);ren.setSize(W,H,false);comp.setPixelRatio(pr);comp.setSize(W,H);grade.uniforms.uPx.value.set(1/(W*pr),1/(H*pr));ren.getDrawingBufferSize(_db);if(snap)snap.dispose();snap=new THREE.FramebufferTexture(_db.x,_db.y);grade.uniforms.uPrev.value=snap;mixT=0};size();addEventListener('resize',()=>{if(low&&innerWidth===W)return;const q=scrollY/VH;unit();size();if(low)scrollTo({top:q*VH,behavior:'instant'})});
 
   let p=dbg??scrollY/VH,last=performance.now(),t0=last,cur='',introT=dbg!==null||p>.3||calm?9:-.3,acc=0,n=0,slow=0,ci=-1,ci0='',frames=0,pv=sel,kar=0,sonra=null,fly=false;
@@ -146,7 +146,11 @@ async function boot(){
 
   const done=()=>{if(dbg===null||++frames<=3)return false;const c=$('#c'),i=new Image();i.src=c.toDataURL('image/jpeg',.95);i.style.cssText='position:fixed;inset:0;width:100vw;height:100vh';$('#load').remove();c.replaceWith(i);return true};
   // her sahne kendi çözünürlüğünü bulur: yavaşsa kademeli düşer, hızlıysa tam netlikte kalır
-  const top=pr,PR={};const setPr=v=>{if(Math.abs(v-pr)>.01){pr=v;size()}},tune=dt=>{if(dt>.09||document.hidden)return;acc+=dt;if(++n===20){const ms=acc/n*1000;if(ms>20.5&&pr>floor){if(++slow>1||ms>28){PR[cur]=Math.max(floor,pr*(ms>28?.78:.88));setPr(PR[cur]);slow=0}}else slow=0;acc=n=0}},swap=k=>{if(PR[cur]&&!PR[k])PR[k]=Math.min(top,PR[cur]*1.15);cur=k;acc=n=slow=0;setPr(PR[k]??top)};
+  // hafif mod: kare hızı düşük kalırsa sırayla kenar yumuşatma azalır, ışıma kapanır, çözünürlük tabanı iner; tarayıcı hatırlar
+  let kademe=0,agir=0;const hafif=k=>{k=Math.min(4,k);if(k<=kademe)return;kademe=k;try{localStorage.setItem('hafif',k)}catch{}
+    const ms=k>=3?0:k>=1?2:4;for(const rt of[comp.renderTarget1,comp.renderTarget2])if(rt.samples!==ms){rt.samples=ms;rt.dispose()}
+    bloom.enabled=k<2;if(k>=4)floor=Math.max(.75,Math.min(pr,1)*.75)};{let k0=0;try{if(Q.has('tam'))localStorage.removeItem('hafif');k0=+(localStorage.getItem('hafif')||0)}catch{}hafif(Math.max(k0,weak?1:0))}
+  const top=pr,PR={};const setPr=v=>{if(Math.abs(v-pr)>.01){pr=v;size()}},tune=dt=>{if(dt>.09||document.hidden)return;acc+=dt;if(++n===20){const ms=acc/n*1000;if(ms>20.5&&pr<=floor+.01&&++agir>2){hafif(kademe+1);agir=0}else if(ms<17)agir=0;if(ms>20.5&&pr>floor){if(++slow>1||ms>28){PR[cur]=Math.max(floor,pr*(ms>28?.78:.88));setPr(PR[cur]);slow=0}}else slow=0;acc=n=0}},swap=k=>{if(PR[cur]&&!PR[k])PR[k]=Math.min(top,PR[cur]*1.15);cur=k;acc=n=slow=0;setPr(PR[k]??top)};
   onLoad=(k,on)=>A.hangar?.setLoad(k,on);
   // ---------- uçuş modu
   const hud=$('#hud'),hg=hud.getContext('2d'),keysOn={};let FL=null,black=0;
@@ -210,7 +214,7 @@ async function boot(){
     u.uFlash.value=flash*.85;u.uMode.value=gor&&s.mode&&!mode?s.mode:mode;u.uBul.value=F?0:s.bulut||0;
     u.uFade.value=Math.max(kar,F?0:s.ready?s.fade:1,!F&&introT<0?1:0);
     // sahne değişince kararma yerine son kare yumuşakça yenisine karışır
-    const anah=F?k+'|'+[.85,4.55,9.95,12,15,F1].filter(c=>p>=c).length:SITE+'|'+s.yer+'|'+(s.yer==='gorev'?s.sah:'');if(gecis&&anah!==gecis&&snap&&t>.5)mixT=1;gecis=anah;u.uMix.value=smooth(clamp(mixT));mixT=Math.max(0,mixT-dt/.6);
+    const anah=F?k+'|'+[.85,4.55,9.95,12,15,F1].filter(c=>p>=c).length:SITE+'|'+s.yer+'|'+(s.yer==='gorev'?s.sah:'');if(gecis&&anah!==gecis&&snap&&t>.5)mixT=1;gecis=anah;u.uMix.value=smooth(clamp(mixT));mixT=Math.max(0,mixT-dt/.9);
     u.uVin.value=gor?.4:.75;bloom.strength=F?(k==='hangar'?.1:hero?.25:.36):gor?(SITE==='ANKA3'||SITE==='KAAN'?.26:.14):.12;
     comp.render();if(mixT<=0&&snap&&++snapN%5===0)ren.copyFramebufferToTexture(_z,snap); // geçiş için son kare: her 5 karede bir yeter
     // arayüz
