@@ -103,26 +103,26 @@ async function boot(){
   const gl=ren.getContext(),inf=gl.getExtension('WEBGL_debug_renderer_info'),weak=/Intel|UHD|Iris|Vega/i.test(inf?gl.getParameter(inf.UNMASKED_RENDERER_WEBGL):''); // dahili ekran kartı
   const comp=new EffectComposer(ren,new THREE.WebGLRenderTarget(4,4,{type:THREE.HalfFloatType,samples:4}));
   const rp=new RenderPass(A.filo.scene,A.filo.camera),bloom=new UnrealBloomPass(new THREE.Vector2(4,4),.42,.62,.9),bs=bloom.setSize.bind(bloom);bloom.setSize=(w,h)=>{const z=low||weak?.6:.85;bs(Math.round(w*z),Math.round(h*z))}; // parlama yumuşak olduğu için düşük çözünürlük yeter
-  const grade=new ShaderPass({uniforms:{tDiffuse:{value:null},uT:{value:0},uFade:{value:0},uFlash:{value:0},uPx:{value:new THREE.Vector2()},uMode:{value:0},uVin:{value:.75},uBul:{value:0}},
+  const grade=new ShaderPass({uniforms:{tDiffuse:{value:null},uT:{value:0},uFade:{value:0},uFlash:{value:0},uPx:{value:new THREE.Vector2()},uMode:{value:0},uVin:{value:.75},uBul:{value:0},uPrev:{value:null},uMix:{value:0}},
     vertexShader:`varying vec2 v;void main(){v=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
     fragmentShader:`varying vec2 v;uniform sampler2D tDiffuse;
       vec3 aces(vec3 c){c*=1.12/.6;c=mat3(.59719,.07600,.02840,.35458,.90834,.13383,.04823,.01566,.83777)*c;vec3 a=c*(c+.0245786)-.000090537,b=c*(.983729*c+.4329510)+.238081;c=mat3(1.60475,-.10208,-.00327,-.53108,1.10813,-.07276,-.07367,-.00605,1.07602)*(a/b);c=clamp(c,0.,1.);return mix(pow(c,vec3(.41666))*1.055-.055,c*12.92,vec3(lessThanEqual(c,vec3(.0031308))));}
       vec3 T(vec2 q){return aces(texture2D(tDiffuse,q).rgb);}
-      uniform float uT,uFade,uFlash,uMode,uVin,uBul;uniform vec2 uPx;float h(vec2 p){return fract(sin(dot(p,vec2(12.9898,78.233))+uT)*43758.5453);}
+      uniform float uT,uFade,uFlash,uMode,uVin,uBul,uMix;uniform sampler2D uPrev;uniform vec2 uPx;float h(vec2 p){return fract(sin(dot(p,vec2(12.9898,78.233))+uT)*43758.5453);}
       float hq(vec2 p){vec3 q=fract(vec3(p.xyx)*.1031);q+=dot(q,q.yzx+33.33);return fract((q.x+q.y)*q.z);}float vn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(hq(i),hq(i+vec2(1,0)),f.x),mix(hq(i+vec2(0,1)),hq(i+1.),f.x),f.y);}
       void main(){vec2 d=v-.5;vec3 c=vec3(0.);
       c=T(v);vec3 a=T(v+vec2(uPx.x,0.)),b=T(v-vec2(uPx.x,0.)),e=T(v+vec2(0.,uPx.y)),f=T(v-vec2(0.,uPx.y));
       vec3 lo=min(c,min(min(a,b),min(e,f))),hi=max(c,max(max(a,b),max(e,f)));c=clamp(c+(c*4.-a-b-e-f)*.30,lo*.92,hi*1.06); // kenar taşırmadan keskinleştir
-      if(uBul>.001){c=mix(c,vec3(.93,.94,.96),smoothstep(0.,1.,uBul));} // kısa, sade ışık geçişi
       c*=1.-smoothstep(.25,1.05,dot(d,d)*2.2)*uVin;c+=(h(v*700.)-.5)*.014;
       if(uMode>.5){float l=dot(c,vec3(.3,.59,.11));vec2 q=d*vec2(1.,.62);
        if(uMode>2.5){l=pow(clamp(l*1.15,0.,1.),.8);l+=(h(v*500.)-.5)*.05;l*=.97+.03*sin(v.y*700.);c=vec3(l);}
        else if(uMode<1.5){l=pow(clamp(l*1.5,0.,1.),.62);l+=(h(v*500.)-.5)*.13;l*=.93+.07*sin(v.y*900.);c=mix(vec3(0.,.05,.02),vec3(.42,1.,.50),l)*(1.-smoothstep(.36,.60,length(q)));}
        else{l=pow(clamp(l*1.25,0.,1.),.72);c=mix(vec3(.02,.0,.10),vec3(.42,.0,.55),smoothstep(0.,.30,l));c=mix(c,vec3(.95,.25,.12),smoothstep(.25,.55,l));c=mix(c,vec3(1.,.78,.12),smoothstep(.5,.78,l));c=mix(c,vec3(1.,1.,.92),smoothstep(.78,1.,l));}}
-      c=mix(c,vec3(1.,.86,.62),uFlash);gl_FragColor=vec4(c*(1.-uFade),1.);}`});
+      c=mix(c,vec3(1.,.86,.62),uFlash);c*=1.-uFade;if(uMix>.001)c=mix(c,texture2D(uPrev,v).rgb,uMix);gl_FragColor=vec4(c,1.);}`});
   comp.addPass(rp);comp.addPass(bloom);grade.material.toneMapped=false;comp.addPass(grade);
+  let snap=null,mixT=0,gecis='';const _db=new THREE.Vector2(),_z=new THREE.Vector2();
   let W=1,H=1,pr=Math.min(devicePixelRatio,2);const floor=low?Math.max(Math.min(pr,1),pr*.8):pr; // netlik: ekranın kendi çözünürlüğünün altına inmez
-  const size=()=>{W=innerWidth;H=low?measure('lvh'):innerHeight;ren.setPixelRatio(pr);ren.setSize(W,H,false);comp.setPixelRatio(pr);comp.setSize(W,H);grade.uniforms.uPx.value.set(1/(W*pr),1/(H*pr))};size();addEventListener('resize',()=>{if(low&&innerWidth===W)return;const q=scrollY/VH;unit();size();if(low)scrollTo({top:q*VH,behavior:'instant'})});
+  const size=()=>{W=innerWidth;H=low?measure('lvh'):innerHeight;ren.setPixelRatio(pr);ren.setSize(W,H,false);comp.setPixelRatio(pr);comp.setSize(W,H);grade.uniforms.uPx.value.set(1/(W*pr),1/(H*pr));ren.getDrawingBufferSize(_db);if(snap)snap.dispose();snap=new THREE.FramebufferTexture(_db.x,_db.y);grade.uniforms.uPrev.value=snap;mixT=0};size();addEventListener('resize',()=>{if(low&&innerWidth===W)return;const q=scrollY/VH;unit();size();if(low)scrollTo({top:q*VH,behavior:'instant'})});
 
   let p=dbg??scrollY/VH,last=performance.now(),t0=last,cur='',introT=dbg!==null||p>.3||calm?9:-.3,acc=0,n=0,slow=0,ci=-1,ci0='',frames=0,pv=sel,kar=0,sonra=null,fly=false;
   if(Q.has('intro'))introT=+Q.get('intro');
@@ -208,9 +208,11 @@ async function boot(){
     s.camera.aspect=asp;s.camera.updateProjectionMatrix();s.camera.updateMatrixWorld();glowUniforms.uH.value=H*pr*.5/Math.tan(s.camera.fov*Math.PI/360);
     const gor=!F&&(s.yer==='gorev'||s.yer==='giris');
     u.uFlash.value=flash*.85;u.uMode.value=gor&&s.mode&&!mode?s.mode:mode;u.uBul.value=F?0:s.bulut||0;
-    u.uFade.value=Math.max(kar,F?Math.max(dip(F1,.01,.2),dip(.85,.35,.35),dip(4.55),dip(9.95),dip(12,.2,.2),dip(15,.2,.2)):s.ready?s.fade:1,!F&&introT<0?1:0);
+    u.uFade.value=Math.max(kar,F?0:s.ready?s.fade:1,!F&&introT<0?1:0);
+    // sahne değişince kararma yerine son kare yumuşakça yenisine karışır
+    const anah=F?k+'|'+[.85,4.55,9.95,12,15,F1].filter(c=>p>=c).length:SITE+'|'+s.yer+'|'+(s.yer==='gorev'?s.sah:'');if(gecis&&anah!==gecis&&snap&&t>.5)mixT=1;gecis=anah;u.uMix.value=smooth(clamp(mixT));mixT=Math.max(0,mixT-dt/.6);
     u.uVin.value=gor?.4:.75;bloom.strength=F?(k==='hangar'?.1:hero?.25:.36):gor?(SITE==='ANKA3'||SITE==='KAAN'?.26:.14):.12;
-    comp.render();
+    comp.render();if(mixT<=0&&snap)ren.copyFramebufferToTexture(_z,snap);
     // arayüz
     const ti=hero&&introT>(F?1:.55)?1-smooth(seg(p,.15,.6)):0,h=$('#hero');h.style.opacity=ti;h.style.visibility=ti>0?'visible':'hidden';h.classList.toggle('in',introT>(F?1.05:.6));
     for(const q of PAN){const o=win(p,q.a,q.b,.22);q.el.style.opacity=o;q.el.style.visibility=o>.01?'visible':'hidden';q.el.style.setProperty('--y',(1-o)*(p<(q.a+q.b)/2?26:-26)+'px')}

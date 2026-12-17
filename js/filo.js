@@ -452,20 +452,20 @@ export function filo(low){
       const d=L.clone().sub(o.c);let az=Math.atan2(d.x,d.z);if(Math.abs(d.x)<o.R*.3)az+=d.z>0?.75:-.75;const el=d.y<-.4?-.12:d.y>.4?.42:.16;return{L,az,el,T:o.c.clone().lerp(L,.5)}})};
   // kamera yolu: [p, [yön, yükseklik açısı, uzaklık (yarıçap katı), fov, sağa kayma, hedef x,y,z]]
   const yolu=(k,liste)=>{if(hsKey[k])return hsKey[k];const o=olcu(k),c=o.c,h=noktalar(k,liste);
-    const K=[[0,[.85,.12,3.3,30,0,c.x,c.y,c.z]],[.9,[1.0,.14,3.4,30,0,c.x,c.y,c.z]],[1.55,[-1.3,.14,3.25,30,.17,c.x,c.y,c.z]],[2.3,[-1.6,.1,3.1,30,.17,c.x,c.y,c.z]],[2.8,[-2.75,.05,1.15,42,0,c.x,c.y,c.z-o.R*.3]]];
-    let az=-2.75;const un=x=>{while(x-az>Math.PI)x-=Math.PI*2;while(x-az<-Math.PI)x+=Math.PI*2;az=x;return x};
+    const K=[[0,[.85,.12,3.3,30,0,c.x,c.y,c.z]],[.9,[1.0,.14,3.4,30,0,c.x,c.y,c.z]],[1.55,[-1.3,.14,3.25,30,.17,c.x,c.y,c.z]],[2.3,[-1.6,.1,3.1,30,.17,c.x,c.y,c.z]],[2.8,[-2.1,.08,2.6,32,0,c.x,c.y,c.z]]];
+    let az=-2.1;const un=x=>{while(x-az>Math.PI)x-=Math.PI*2;while(x-az<-Math.PI)x+=Math.PI*2;az=x;return x};
     const M=TL.muh;K.push([M,[un(h[0].az),h[0].el,2.3,30,.15,...h[0].T.toArray()]]);
     h.forEach((q,i)=>{const z=un(q.az);K.push([M+.35+i*.7,[z,q.el,1.75,30,.15,...q.T.toArray()]],[M+.6+i*.7,[z+.08,q.el,1.7,30,.15,...q.T.toArray()]])});
     const s0=un(-1.55);K.push([TL.ozl+.25,[s0,.09,3.3,30,.2,c.x,c.y,c.z]],[TL.ozl+1.1,[s0+.15,.11,3.2,30,.2,c.x,c.y,c.z]],[TL.son+.25,[un(.6),.04,2.9,32,0,c.x,c.y*.9,c.z]],[TL.END,[un(.8),.08,2.8,32,0,c.x,c.y*.9,c.z]]);
     return hsKey[k]=K};
   let akt=-1;
-  api.site=(k,p,t,asp,intro,liste)=>{const dt=clamp(t-lastT,0,.1),tel=asp<1;let b=1-smooth(seg(Math.abs(p-TL.gir),.01,.08));for(let i=0;i<=4;i++)b=Math.max(b,1-smooth(seg(Math.abs(p-(TL.g0+i*TL.gl)),.01,.08)));api.bulut=b;api.hs=-1;api.ofs=tel?0:.05;
+  api.site=(k,p,t,asp,intro,liste)=>{const dt=clamp(t-lastT,0,.1),tel=asp<1;let b=1-smooth(seg(Math.abs(p-TL.gir),.01,.08));for(let i=0;i<=4;i++)b=Math.max(b,1-smooth(seg(Math.abs(p-(TL.g0+i*TL.gl)),.01,.08)));api.bulut=0;api.hs=-1;api.ofs=tel?0:.05;
     if(p<TL.gir){api.yer='giris';api.ofs=0;girI=intro;const fl=oyna(SIRA.indexOf(k),GIRIS[k],'gir'+k,clamp(p/TL.gir),t,asp,0);cam.setViewOffset(asp,1,0,tel?.08:0,asp,1);return fl}
     if(p>=TL.g0&&p<TL.g1){api.yer='gorev';const j=Math.min(3,Math.floor((p-TL.g0)/TL.gl)),u=(p-TL.g0)/TL.gl-j,fl=api.kare(SIRA.indexOf(k),(j+u)/4,t,asp);api.fade=api.uzak;return fl}
     lastT=t;api.yer='vitrin';api.fade=0;vitKur(k);const a=A[k],o=olcu(k),g=a.g,i=SIRA.indexOf(k);api.prep(i);
     const K=yolu(k,liste),q=keys(p,K),T=_t.set(q[5],q[6],q[7]);g.position.set(0,o.y,0);g.rotation.set(0,0,0,'YXZ');g.updateMatrixWorld(true);T.y+=o.y;
     // kamera yaklaşırken (2.3 -> 2.8) burun kalkar, motor güçlenir: buluta dalış
-    const dal=p<TL.g0?smooth(seg(p,2.35,2.8)):0,sx=tel?0:q[4];kamera(T,q[0]+.02*Math.sin(t*.21),q[1]+.012*Math.sin(t*.27),q[2]*o.R*(tel?1.55:1),q[3]+(tel?12:0),sx,tel?(p<TL.muh?.14:.2):-.02-.1*(1-smooth(seg(p,.5,1.3))),asp);
+    const dal=0,sx=tel?0:q[4];kamera(T,q[0]+.02*Math.sin(t*.21),q[1]+.012*Math.sin(t*.27),q[2]*o.R*(tel?1.55:1),q[3]+(tel?12:0),sx,tel?(p<TL.muh?.14:.2):-.02-.1*(1-smooth(seg(p,.5,1.3))),asp);
     if(dal>0){cam.position.y+=dal*o.R*.5;cam.fov+=dal*14}
     // ışıklar: girişte sırayla yanar
     const h=p<.6?intro:9;vitIsik(T,yanSon(h,.12),yanSon(h,.34),yanSon(h,.5));
