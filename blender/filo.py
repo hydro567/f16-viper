@@ -150,10 +150,10 @@ def intake(name, keys, rx=0., rz=0., depth=2.2):
         part(name + tag, loft([fx(ring(s0, .93))] + [fx(ring(s)) for s in np.linspace(s0 + .03, keys[-1][0], 34)], cap0=False), sharp=50)
         o = part(name + 'Duct' + tag, loft([fx(ring(s, .93 - .25 * (s - s0) / depth)) for s in np.linspace(s0, s0 + depth, 8)], cap0=False), 'Dark'); o.data.flip_normals()
 
-def nozzle(x, z, s0, s1, r0, r1, n=30, tag=''):
-    pr = lambda a, r: [P(x + r * cos(t) * (1 + .012 * (i % 2)), a, z + r * sin(t) * (1 + .012 * (i % 2))) for i, t in enumerate(np.linspace(0, 2 * pi, n, endpoint=False))]
-    part('Nozzle' + tag, loft([pr(s0, r0), pr(s0 + (s1 - s0) * .45, r0 * .97), pr(s1, r1)], False, False), 'Nozzle', sharp=12)
-    o = part('NozzleIn' + tag, loft([pr(s1, r1 * .97), pr(s0 + .15, r0 * .8)], False, False), 'NozzleIn', sharp=12); o.data.flip_normals()
+def nozzle(x, z, s0, s1, r0, r1, n=30, tag='', saw=0.):
+    pr = lambda a, r, d=0.: [P(x + r * cos(t) * (1 + .012 * (i % 2)), a + d * (i % 2), z + r * sin(t) * (1 + .012 * (i % 2))) for i, t in enumerate(np.linspace(0, 2 * pi, n, endpoint=False))]
+    part('Nozzle' + tag, loft([pr(s0, r0), pr(s0 + (s1 - s0) * .45, r0 * .97), pr(s0 + (s1 - s0) * .8, (r0 + r1) * .5), pr(s1, r1, saw)], False, False), 'Nozzle', sharp=12)
+    o = part('NozzleIn' + tag, loft([pr(s1 - .02, r1 * .97), pr(s1 - .3, r1 * .95), pr(s0 + .15, r0 * .8)], False, False), 'NozzleIn', sharp=12); o.data.flip_normals()
     o = part('Burner' + tag, ([P(x + r0 * .8 * cos(t), s0 + .2, z + r0 * .8 * sin(t)) for t in np.linspace(0, 2 * pi, 24, endpoint=False)], [tuple(range(24))]), 'Burner', recalc=False)
     if o.data.polygons[0].normal.y < 0: o.data.flip_normals()
 
@@ -213,10 +213,17 @@ def store(name, x, s, z, L, r, fins=True, material='Missile', pylon=0):
         obj(name + 'F', *loc(merge(F)), material, e)
     if pylon: part(name + 'Pylon', surf([(x, z + r, s + L * .25, s + L * .75, .035), (x, z + r + pylon, s + L * .2, s + L * .85, .045)], 8))
 
-def gear(name, pts, r, w=.1):
-    """katlanan takim: pts = [(x, s, zust, zalt)]"""
+def gear(name, pts, r, w=.1, kapak=0):
+    """katlanan takim: pts = [(x, s, zust, zalt)]; kapak: takim kapagi boyu (0 = yok)"""
     for i, (x, s, zt, zb) in enumerate(pts):
         e = empty(name + str(i), ROOT); piv = P(x, s, zt); e.location = piv; q = lambda a, b, c: (a - piv[0], b - S0 - piv[1], c - piv[2])
+        if kapak:
+            yan = [1, -1] if abs(x) < .05 else [1 if x > 0 else -1]
+            for k in yan:
+                xx = x + k * (w + .14); a, b = s - kapak * .5, s + kapak * .5; z0, z1 = zt - .02, zb + r + .45
+                V = [q(xx, a, z0), q(xx, b, z0), q(xx, b - .12, z1), q(xx, a + .12, z1)]; V += [(v[0] + k * .025, v[1], v[2]) for v in V]
+                obj(name + 'D%d%s' % (i, 'L' if k > 0 else 'R'), V, [(0, 1, 2, 3), (7, 6, 5, 4), (0, 4, 5, 1), (1, 5, 6, 2), (2, 6, 7, 3), (3, 7, 4, 0)], BODY, e, sharp=30)
+            obj(name + 'K%d' % i, *merge([tube(q(x, s - .05, zb + r + .75), q(x, s + .22, zb + r + .5), .022), tube(q(x, s + .22, zb + r + .5), q(x, s - .02, zb + r + .32), .022)]), 'Gear', e)
         obj(name + 'S%d' % i, *merge([tube(q(x, s, zt), q(x, s, zb + r + .25), .05), tube(q(x, s, zb + r + .3), q(x, s, zb + r), .035), tube(q(x - w, s, zb + r), q(x + w, s, zb + r), .03), tube(q(x, s + .45, zt), q(x, s, zb + r + .4), .025)]), 'Gear', e)
         prof = [(-w, r * .55), (-w, r * .9), (-w * .6, r), (w * .6, r), (w, r * .9), (w, r * .55)]
         obj(name + 'T%d' % i, *loft([[q(x + a, s + b * cos(t), zb + r + b * sin(t)) for t in np.linspace(0, 2 * pi, 24, endpoint=False)] for a, b in prof]), 'Tire', e, sharp=50)
@@ -233,15 +240,19 @@ def doors(name, w, s0, s1, z):
 
 # ================================================================ KAAN  (21 x 14 m, cift motor)
 start('KAAN', 21, 14, 5, 3.6, (.36, .39, .42), 11)
-hull('Fuselage', [(0,.01,-.16,-.18,-.17,1.5,1.5),(.6,.20,.02,-.32,-.16,1.5,1.6),(2,.50,.34,-.60,-.14,1.55,1.8),(3.6,.76,.62,-.80,-.10,1.6,2),(5.5,.98,.80,-.95,-.05,1.65,2.3),(7.5,1.22,1.02,-1.02,0,1.7,2.8),(10,1.75,1.0,-1.05,.02,1.9,3.4),(13,2.0,.92,-1.0,.02,2,3.2),(16,1.9,.78,-.86,.02,2,2.8),(18.4,1.45,.52,-.62,0,2.4,2.6),(19.6,.5,.2,-.25,0,2,2)], cut=(3.75, 6.75, .5, .3))
+hull('Fuselage', [(0,.01,-.16,-.18,-.17,1.3,1.25),(.6,.22,.02,-.30,-.15,1.35,1.2),(2,.54,.33,-.57,-.13,1.4,1.25),(3.6,.80,.62,-.79,-.10,1.5,1.4),(5.5,1.0,.80,-.94,-.05,1.6,1.8),(7.5,1.22,1.02,-1.02,0,1.7,2.5),(10,1.75,1.0,-1.05,.02,1.9,3.4),(13,2.0,.92,-1.0,.02,2,3.2),(16,1.9,.78,-.86,.02,2,2.8),(18.4,1.45,.52,-.62,0,2.4,2.6),(19.6,.5,.2,-.25,0,2,2)], n=150, m=80, cut=(3.75, 6.75, .5, .3))
 intake('Intake', [(6.9,[(1.02,-.98),(1.95,-.72),(2.22,.16),(1.12,.36)]),(9,[(.9,-1.06),(2.0,-.82),(2.35,.1),(1,.5)]),(13,[(.6,-1.06),(1.95,-.9),(2.35,.05),(.8,.6)]),(18.2,[(.3,-.72),(1.35,-.66),(1.5,.1),(.3,.5)])], rx=.75, rz=-.45)
 wings('Lex', [(.85,-.02,4.6,10,.05),(1.35,-.01,6.3,12,.07),(2.2,0,8.4,16,.09)])
-wings('Wing', [(1.6,0,7.9,17.0,.19),(2.2,0,8.5,16.95,.17),(4.6,-.04,11.2,16.1,.10),(7.0,-.08,13.9,15.2,.04)], cs=[('Flap',.08,.5,.24),('Ail',.52,.95,.24)])
+wings('Wing', [(1.6,0,7.9,17.0,.19),(2.2,0,8.5,16.95,.17),(4.6,-.04,11.2,16.1,.10),(7.0,-.08,13.9,15.2,.04)], n=22, cs=[('Flap',.08,.5,.24),('Ail',.52,.95,.24)])
 wings('Stab', [(1.5,-.05,16.5,19.4,.09),(1.9,-.05,16.8,20.0,.08),(4.5,-.1,19.5,20.9,.03)], whole=True)
 wings('Fin', [(1.62,.45,13.9,18.3,.11),(1.75,.75,14.3,18.4,.10),(2.85,3.2,16.9,18.9,.035)], cs=[('Rud',.12,.84,.3)])
-gear('GearN', [(0, 4.4, -.8, -2.3)], .3, .09); gear('GearM', [(1.45, 12.7, -.95, -2.3), (-1.45, 12.7, -.95, -2.3)], .4, .14)
+gear('GearN', [(0, 4.4, -.8, -2.3)], .3, .09, kapak=1.0); gear('GearM', [(1.45, 12.7, -.95, -2.3), (-1.45, 12.7, -.95, -2.3)], .4, .14, kapak=1.3)
 detay(blades=[(0, 8.4, 1.0, .24), (0, 11.6, -1.04, .2, True), (0, 6.2, -.94, .16, True)], beacon=[(9.6, 1.02), (15.6, -.9)], form=[(6.2, -.2, 1.4, .95), (15.4, .45, 1.6, 1.82)])
-for k, t in ((.74, 'L'), (-.74, 'R')): nozzle(k, -.05, 18.1, 20.2, .60, .47, tag=t)
+for k, t in ((.74, 'L'), (-.74, 'R')): nozzle(k, -.05, 18.1, 20.2, .60, .47, n=40, tag=t)
+# gozlem pencereleri (EO-DAS), kenarlarda ve sirtta; kanat ve dikey kuyruk uclarinda statik bosalticilar
+part('EoDas', merge([revolve([(s - .14, .002), (s - .08, .06), (s + .08, .06), (s + .14, .002)], x, z, 12) for s, x, z in ((3.0, .69, -.1), (3.0, -.69, -.1), (6.9, 0, .99), (2.5, 0, -.55))]), 'Seeker')
+te = lambda x: 16.95 + (x - 2.2) * (16.1 - 16.95) / 2.4 if x < 4.6 else 16.1 + (x - 4.6) * (15.2 - 16.1) / 2.4
+part('Wick', merge([tube(P(k * x, te(x) - .02, -.07), P(k * x, te(x) + .22, -.07), .006, .009, 6) for x in (5.6, 6.3, 6.9) for k in (1, -1)] + [tube(P(k * 2.8, 18.85, 3.12), P(k * 2.82, 19.1, 3.14), .006, .009, 6) for k in (1, -1)]), 'Chrome')
 canopy(3.4, 7.2, .56, curve([(3.4,.50),(5,.60),(7.2,.90)]), .80, [(4.9, 1.04)])
 doors('Door', .72, 9.0, 13.2, -1.055)
 store('Gok', .3, 9.4, -.95, 3.6, .09); store('Gok2', -.3, 9.4, -.95, 3.6, .09)
