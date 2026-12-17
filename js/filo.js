@@ -1,7 +1,7 @@
 // Türk uçakları: sekiz ayrı model, sekiz ayrı sahne. Tek gök kubbe ve tek zemin gölgelendiricisi her uçakta başka ayarlanır.
 import * as THREE from 'three';
 import {GLTFLoader} from '../vendor/examples/jsm/loaders/GLTFLoader.js';
-import {ac} from './kucuk.js';
+import {ac} from './kucuk.js';import {panelle} from './panel.js';
 import {flameMat,moonStar,roundel,makeJet} from './jet.js';
 import {clamp,lerp,seg,smooth,keys,rng,glows,starList,canvasTex} from './util.js';
 
@@ -110,7 +110,7 @@ export function filo(low){
       if(m.name==='Glass'){o.castShadow=false;o.renderOrder=3;m.transparent=true;m.opacity=.45;m.depthWrite=false;m.side=THREE.DoubleSide;m.userData.e=2.4}
       if(m.name==='Disc'){o.castShadow=o.receiveShadow=false;o.renderOrder=4;m.transparent=true;m.depthWrite=false;m.side=THREE.DoubleSide;m.opacity=.13}
       if(/^Nozzle/.test(m.name))m.side=THREE.DoubleSide;if(m.name==='Dark'||m.name==='Cockpit'||m.name==='Tub')m.side=THREE.DoubleSide;if(/^Nav|Beacon|Form/.test(m.name))o.castShadow=false});
-    for(const m of mats){if(m.name==='Beacon')BEA.push(m);if(m.name==='Form')FORM.push(m)}
+    for(const m of mats){if(/^Body_/.test(m.name))panelle(m);if(m.name==='Beacon')BEA.push(m);if(m.name==='Form')FORM.push(m)}
     [...root.children].forEach(r=>{const a=A[r.name]=paket(r);S.add(a.g);alev(a)});
     gemiYazi();api.ready=true;return api});
   api.prep=i=>{const k=SIRA[i],a=A[k];if(a.tex)return;a.tex=boya(k,a.r.userData.a,low?1024:2048);a.tex.flipY=false;a.r.traverse(o=>{if(o.isMesh&&/^Body/.test(o.material.name)){o.material.map=a.tex;o.material.color.set('#fff');o.material.roughness=.5;o.material.metalness=.22;o.material.needsUpdate=true}})};
