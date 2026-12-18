@@ -221,8 +221,8 @@ async function boot(){
     const ti=hero&&introT>(F?1:.55)?1-smooth(seg(p,.15,.6)):0,h=$('#hero');h.style.opacity=ti;h.style.visibility=ti>0?'visible':'hidden';h.classList.toggle('in',introT>(F?1.05:.6));
     for(const q of PAN){const o=win(p,q.a,q.b,.22);q.el.style.opacity=o;q.el.style.visibility=o>.01?'visible':'hidden';q.el.style.setProperty('--y',(1-o)*(p<(q.a+q.b)/2?26:-26)+'px')}
     if(F){setEng(p<12.75?0:p<13.45?1:p<14.2?2:3);const so=win(p,12.35,14.9,.2);$('#spots').style.opacity=so;$('#spots').style.visibility=so>.01?'visible':'hidden';
-      if(so>.01)$$('#spots .spot').forEach((b,i)=>{const[x,y]=A.studio.project(i,W,H);b.style.transform=`translate(${x}px,${y}px)`;b.classList.toggle('off',!A.studio.facing(i))});$('#hedef').style.opacity=0}
-    else{if(gor){$('#tkSah').textContent=s.sah;$('#tkHud').textContent=s.hud}$('#hedef').style.opacity=gor?s.kilit||0:0;$('#hedef').classList.toggle('on',gor&&(s.kilit||0)>.95);
+      if(so>.01)$$('#spots .spot').forEach((b,i)=>{const[x,y]=A.studio.project(i,W,H);b.style.transform=`translate(${x}px,${y}px)`;b.classList.toggle('off',!A.studio.facing(i))});$('#hedef').style.opacity=0;$('#tkSpots').style.visibility='hidden'}
+    else{$('#spots').style.visibility='hidden';if(gor){$('#tkSah').textContent=s.sah;$('#tkHud').textContent=s.hud}$('#hedef').style.opacity=gor?s.kilit||0:0;$('#hedef').classList.toggle('on',gor&&(s.kilit||0)>.95);
       if(s.hs>=0)setHs(s.hs);const so=win(p,TL.muh+.1,TL.ozl-.05,.2),T=$('#tkSpots');T.style.opacity=so;T.style.visibility=so>.01?'visible':'hidden';
       if(so>.01&&s.ready)[...T.children].forEach((b,i)=>{const[x,y,f]=s.nokta(SITE,i,W,H);b.style.transform=`translate(${x}px,${y}px)`;b.classList.toggle('off',!f)})}
     let c=0;CH.forEach((a,i)=>{if(p>=a[0])c=i});

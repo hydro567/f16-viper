@@ -1,6 +1,6 @@
 // Türk uçakları: sekiz ayrı model, sekiz ayrı sahne. Tek gök kubbe ve tek zemin gölgelendiricisi her uçakta başka ayarlanır.
 import * as THREE from 'three';
-import {GLTFLoader} from '../vendor/examples/jsm/loaders/GLTFLoader.js';
+import {GLTFLoader} from '../vendor/examples/jsm/loaders/GLTFLoader.js';import {mergeGeometries} from '../vendor/examples/jsm/utils/BufferGeometryUtils.js';
 import {ac} from './kucuk.js';import {panelle} from './panel.js';import {pilotla} from './pilot.js';
 import {flameMat,moonStar,roundel,makeJet} from './jet.js';
 import {clamp,lerp,seg,smooth,keys,rng,glows,starList,canvasTex} from './util.js';
@@ -405,17 +405,17 @@ export function filo(low){
       void main(){vec2 p=w.xz,d=p-uCx;float r=length(d);vec3 v=normalize(uEye-w);
       float bx=p.x-floor(p.x/44.+.5)*44.,fw=.012+length(uEye-w)*.0011;
       // epoksi boyalı beton: hafif dalgalı ton, lastik izi ve yağ lekesi, 5,5 m'de bir derz
-      vec3 b=vec3(.215,.222,.214)*(.8+.2*n2(p*.22))*(.93+.07*n2(p*3.1))*(.96+.04*n2(p*17.));
+      vec3 b=vec3(.215,.222,.214)*(.8+.2*n2(p*.22))*(.94+.06*n2(p*3.1));
       b*=1.-.34*smoothstep(.6,.82,n2(p*.19+5.))*(.55+.45*n2(p*1.9));
       b*=1.-.22*smoothstep(.07,.0,abs(fract(bx*.09+n2(p*.05)*.6)-.5)-.44)*step(-20.,p.y)*smoothstep(.55,.75,n2(p*.08+2.));
       vec2 g=abs(fract(p/5.5)-.5)*5.5;b*=1.-.3*smoothstep(fw+.02,0.,min(g.x,g.y));
       // bağlama halkaları
       vec2 tq=(fract(p/11.+.5)-.5)*11.;float tl=length(tq);b*=1.-.6*smoothstep(.035+fw,0.,abs(tl-.14))-.4*smoothstep(.1,.0,tl);
       // sarı boya: park yerinin orta çizgisi, park yeri sınırı (çift çizgi), duvar dibinde sarı-siyah şerit
-      vec3 Y=vec3(.70,.52,.06)*(.86+.14*n2(p*6.));float ln=smoothstep(.08+fw,.06,abs(bx))*step(-23.,p.y)*step(p.y,30.)*step(.22,fract(p.y/3.));
+      vec3 Y=vec3(.66,.49,.06);float ln=smoothstep(.08+fw,.06,abs(bx))*step(-23.,p.y)*step(p.y,30.)*step(.22,fract(p.y/3.));
       float ed=min(abs(abs(bx)-21.45),abs(abs(bx)-20.95));ln=max(ln,smoothstep(.07+fw,.05,ed)*step(-24.5,p.y));
       ln=max(ln,smoothstep(.09+fw,.07,abs(p.y-16.))*step(abs(bx),3.));
-      b=mix(b,Y,ln*.9*(.8+.2*n2(p*2.3)));
+      b=mix(b,Y,ln*.9);
       float hz=step(-26.6,p.y)*step(p.y,-25.);b=mix(b,mix(vec3(.025),Y,step(.5,fract((p.x-p.y)*.4))),hz*.95);
       b*=.5+.5*smoothstep(-27.,-20.,p.y);
       float pool=exp(-r*r/(2.*22.*22.))+.35*exp(-r*r/(2.*70.*70.));
@@ -457,6 +457,8 @@ export function filo(low){
         if(k>=0&&k<=8){const m=new THREE.MeshStandardMaterial({map:no(k+1),transparent:true,roughness:.7});pl(8,4,c-13,8.4,Z+.05,m)}
         for(const dx of[11,12.7])kt(1.5,1.05,.7,c+dx,.6,Z+1.35,kirmizi);kt(3.3,.06,.8,c+11.85,1.15,Z+1.35,gri);
         const sn=new THREE.Mesh(new THREE.CylinderGeometry(.17,.17,.75,12),kirmizi);sn.position.set(c-17,.55,Z+1.1);yapi.add(sn);kt(.5,.05,.5,c-17,.12,Z+1.1,siyah)}}
+    const grp=new Map();for(const o of yapi.children){o.updateMatrix();const g=o.geometry.index?o.geometry.toNonIndexed():o.geometry.clone();g.applyMatrix4(o.matrix);for(const k of Object.keys(g.attributes))if(!['position','normal','uv'].includes(k))g.deleteAttribute(k);(grp.get(o.material)||grp.set(o.material,[]).get(o.material)).push(g)}
+    yapi.clear();for(const[m,gs]of grp){const me=new THREE.Mesh(mergeGeometries(gs),m);me.frustumCulled=false;me.matrixAutoUpdate=false;yapi.add(me)}
   }
   const tavan=new THREE.Group();for(const x of[-7.5,0,7.5]){const m=new THREE.Mesh(new THREE.BoxGeometry(1.1,.2,46),new THREE.MeshBasicMaterial({color:C('#fff1dc').multiplyScalar(6)}));m.position.set(x,18,0);tavan.add(m)}tavan.visible=false;S.add(tavan);
 
