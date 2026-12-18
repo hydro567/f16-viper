@@ -173,3 +173,30 @@ h2{font-size:clamp(24px,2.4vw,40px)}h3{font-family:var(--disp);font-stretch:110%
 #bar{background:var(--red)}:focus-visible{outline-color:var(--red)}
 .kick,#seWait,#flyBest{color:var(--red)!important}
 @media(max-width:820px){#nav [aria-current=true] span{opacity:0}.nums dd{font-size:15px}.nums{gap:10px}#card{padding:20px 20px 18px}#tkEng,#tkSpecs{background:var(--cer),var(--glass);background-repeat:no-repeat}#seAd{font-size:46px}.big{padding:13px 20px}}
+/* ================= hangar dili: emniyet sarısı, şablon boyası adlar, uçak bilgi plakası gibi paneller ================= */
+:root{--ink:#ebe6da;--dim:#9b9d97;--amber:#f0b429;--red:#f0b429;--line:rgba(235,230,218,.15);--stn:"Saira Stencil One","Archivo",sans-serif;
+ --haz:repeating-linear-gradient(-45deg,#e0a91c 0 7px,#121212 7px 14px);
+ --plate:linear-gradient(180deg,rgba(28,30,33,.94),rgba(19,20,22,.92));
+ --rivet:radial-gradient(circle at 11px calc(100% - 11px),#4a4d52 1.4px,transparent 2.1px),radial-gradient(circle at calc(100% - 11px) calc(100% - 11px),#4a4d52 1.4px,transparent 2.1px)}
+html,#load{background:#0c0d0f}
+#seAd,#hero h1,#turn h2{font-family:var(--stn);font-weight:400;font-stretch:normal;letter-spacing:.015em;color:#e9e3d4;text-shadow:0 2px 0 rgba(0,0,0,.35)}
+h2,h3,#tkSah{font-stretch:78%}h2{font-weight:800}
+.mono{font-stretch:82%;letter-spacing:.18em}
+.mono::before{width:9px;height:9px;background:var(--amber);margin:-3px 10px 0 0}
+#card,#tkGor,#tkEng,#tkSpecs,#eng,#specs,#filo{background:var(--haz) 0 0/100% 5px no-repeat,var(--rivet),var(--plate)!important;box-shadow:0 1px 0 rgba(255,255,255,.04) inset,0 24px 60px -24px rgba(0,0,0,.8)}
+#card{padding-top:30px}#tkGor::before{background:var(--amber)}
+.nums dd,#tkSpDl dd,#specs dd{font-stretch:80%}
+.big,#tools .goFly,#seList [aria-pressed=true],.chips [aria-pressed=true]{background:var(--amber)!important;border-color:var(--amber)!important;color:#121212!important}
+#tools .goFly:hover,.big:hover{background:#ffc84a!important}
+.big{font-stretch:82%;letter-spacing:.16em;box-shadow:inset 0 -3px 0 rgba(0,0,0,.25)}
+#tools button,.btns button:not(.big),#flyBar button,#flyFig button{background:rgba(22,23,26,.85);border-color:rgba(235,230,218,.2)}
+#tools button:hover,.btns button:not(.big):hover{border-color:var(--amber)}
+#seList{background:rgba(18,19,21,.88);border-color:rgba(235,230,218,.14)}#seList button{font-stretch:82%}
+#seKick,.kick,#seWait,#flyBest,.row span,#tkHud{color:var(--amber)!important}
+#nav [aria-current=true]::after{background:var(--amber)}#foot i{background:linear-gradient(var(--amber) 50%,transparent 50%) 0 0/100% 200%}
+.spot.on{color:var(--amber)}.spot.on i{border-color:var(--amber);box-shadow:0 0 0 6px rgba(240,180,41,.2)}.spot.on i::after{background:var(--amber)}.spot.on b{border-color:var(--amber)}
+#bar{background:var(--amber)}:focus-visible{outline-color:var(--amber)}
+.ok{background:rgba(22,23,26,.75)}.ok:hover{border-color:var(--amber)}
+#flyUyari{color:#ff4a3a}
+header{display:none!important}
+#secim::before{content:"";position:absolute;left:0;right:0;bottom:0;height:62%;background:linear-gradient(transparent,rgba(8,9,10,.55) 35%,rgba(8,9,10,.88));pointer-events:none}#secim>*{z-index:1}
