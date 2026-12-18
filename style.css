@@ -198,5 +198,5 @@ h2,h3,#tkSah{font-stretch:78%}h2{font-weight:800}
 #bar{background:var(--amber)}:focus-visible{outline-color:var(--amber)}
 .ok{background:rgba(22,23,26,.75)}.ok:hover{border-color:var(--amber)}
 #flyUyari{color:#ff4a3a}
-header{display:none!important}
 #secim::before{content:"";position:absolute;left:0;right:0;bottom:0;height:62%;background:linear-gradient(transparent,rgba(8,9,10,.55) 35%,rgba(8,9,10,.88));pointer-events:none}#secim>*{z-index:1}
+.secimde #spots,.secimde #tkSpots{display:none!important}
