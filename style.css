@@ -200,3 +200,14 @@ h2,h3,#tkSah{font-stretch:78%}h2{font-weight:800}
 #flyUyari{color:#ff4a3a}
 #secim::before{content:"";position:absolute;left:0;right:0;bottom:0;height:62%;background:linear-gradient(transparent,rgba(8,9,10,.55) 35%,rgba(8,9,10,.88));pointer-events:none}#secim>*{z-index:1}
 .secimde #spots,.secimde #tkSpots{display:none!important}
+/* orantı: başlıklar küçültüldü, genişlik azaltıldı */
+h1,h2,#seAd,#tkSah,#turn h2{font-stretch:106%;font-weight:700;letter-spacing:0}
+h2{font-size:clamp(20px,1.7vw,28px);line-height:1.08}
+#hero h1{font-size:clamp(40px,5.6vw,92px);font-weight:750}
+#seAd{font-size:clamp(36px,4.6vw,72px);font-weight:750}
+#turn h2{font-size:clamp(36px,4.8vw,76px);font-weight:750}
+#tkSah{font-size:clamp(18px,1.6vw,24px)}
+#tkSpecs h2,#filo h2{font-size:clamp(22px,2vw,32px)}
+.row h3{font-size:16px}.nums dd{font-size:17px}
+#secim>.mono{bottom:calc(clamp(70px,12vh,120px) + 214px)}#seAd{bottom:calc(clamp(70px,12vh,120px) + 140px)}
+@media(max-width:820px){h2{font-size:20px}#seAd{font-size:36px;bottom:204px}#hero h1{font-size:40px}#turn h2{font-size:38px}#tkSah{font-size:17px}.nums dd{font-size:14px}}
