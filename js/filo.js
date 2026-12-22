@@ -105,7 +105,7 @@ export function filo(low){
   // kopya: aynı geometri ve boya, ayrı düğümler (kol uçuşu ve "Sen uçur" için)
   const kopyala=k=>{const c=paket(A[k].r.clone(true)),o2=[];c.r.traverse(o=>o2.push(o));let i=0;A[k].r.traverse(o=>{const d=o2[i++].userData;d.p0=o.userData.p0.clone();d.q0=o.userData.q0.clone();d.v0=o.userData.v0});sifirla(c);alev(c);api.prep(SIRA.indexOf(k));return c};
   const es=k=>{if(!ES[k]){ES[k]=kopyala(k);S.add(ES[k].g)}ES[k].g.visible=true;takim(ES[k],1);return ES[k]};
-  api.load=new GLTFLoader().loadAsync('assets/filo.glb?v=d22a0001').then(gl=>{const root=gl.scene;ac(root);
+  api.load=new GLTFLoader().loadAsync('assets/filo.glb?v=e22b0001').then(gl=>{const root=gl.scene;ac(root);
     root.traverse(o=>{if(!o.isMesh)return;const m=o.material;o.castShadow=o.receiveShadow=true;mats.add(m);if(m.userData.e===undefined)m.userData.e=1;
       if(m.name==='Glass'){o.castShadow=false;o.renderOrder=3;m.transparent=true;m.opacity=.45;m.depthWrite=false;m.side=THREE.DoubleSide;m.userData.e=2.4}
       if(m.name==='Disc'){o.castShadow=o.receiveShadow=false;o.renderOrder=4;m.transparent=true;m.depthWrite=false;m.side=THREE.DoubleSide;m.opacity=.13}
@@ -125,7 +125,7 @@ export function filo(low){
   // "Sen uçur" için ayrı kopya: uçuş sahnesine eklenir, kanatçıklar ve pervaneler oradan sürülür
   api.ucak=k=>{const c=kopyala(k);c.g.visible=true;c.g.rotation.order='YXZ';const g=c.g;let gor=true;
     g.burn=(p,t)=>{if(c.fm){c.fm.uniforms.uP.value=p;c.fm.uniforms.uT.value=t;c.alev.forEach(m=>m.visible=gor&&p>.01)}c.prop.forEach((o,i)=>o.rotation.z=(i?-1:1)*t*30);c.disc.forEach(d=>d.visible=gor)};
-    g.show=b=>{gor=b;c.r.visible=b;if(c.alev)c.alev.forEach(m=>m.visible=b&&m.visible)};g.kontrol=(ail,el)=>kum(c,ail,0,el,ail*.4);g.ic=v=>{if(c.n.Canopy)c.n.Canopy.visible=!v};takim(c,1,k==='AKINCI'||k==='AKSUNGUR');return g};
+    g.show=b=>{gor=b;c.r.visible=b;if(c.alev)c.alev.forEach(m=>m.visible=b&&m.visible)};const geri=k==='AKINCI'||k==='AKSUNGUR';g.kontrol=(ail,el,fl=0)=>kum(c,ail,fl,el,ail*.4);g.takim=v=>{if(k!=='TB2')takim(c,v,geri)};g.kanopi=v=>kanopi(c,v);g.n=c.n;g.ic=v=>{if(c.n.Canopy)c.n.Canopy.visible=!v};takim(c,1,geri);return g};
 
   // ---------------------------------------------------------------- hareketli parçalar
   const rx=(o,v)=>{if(o)o.quaternion.copy(o.userData.q0).multiply(_q.setFromAxisAngle(X1,v))};

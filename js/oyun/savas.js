@@ -2,21 +2,21 @@
 import * as THREE from 'three';
 import {mergeGeometries} from '../../vendor/examples/jsm/utils/BufferGeometryUtils.js';
 import {clamp,lerp,rng} from '../util.js';
-import {zemin,nehir} from './dunya.js';
+import {zemin,nehir,doku} from './dunya.js';
 import {Ucak} from './ucus.js';
 const V=(x=0,y=0,z=0)=>new THREE.Vector3(x,y,z),R=Math.random,r2=k=>(R()-.5)*2*k,Y=V(0,1,0),t1=V(),t2=V(),t3=V(),q1=new THREE.Quaternion(),m1=new THREE.Matrix4(),Z=V(0,0,1);
 
 // ---------------------------------------------------------------- parçacıklar: tek çizim çağrısı, hareket tamamen GPU'da
 export function parcacik(sc,low){
   const N=low?2600:6000,g=new THREE.BufferGeometry(),A={position:3,v:3,k:4,c:4},b={};for(const n in A){b[n]=new THREE.BufferAttribute(new Float32Array(N*A[n]),A[n]);b[n].setUsage(THREE.DynamicDrawUsage);g.setAttribute(n,b[n])}
-  for(let i=0;i<N;i++)b.k.array[i*4]=-99;const U={uT:{value:0},uH:{value:800},uL:{value:V(1,1,1)}};
+  for(let i=0;i<N;i++)b.k.array[i*4]=-99;const U={uT:{value:0},uH:{value:800},uL:{value:V(1,1,1)},tN:{value:doku.tZ}};
   const m=new THREE.ShaderMaterial({transparent:true,depthWrite:false,blending:THREE.CustomBlending,blendSrc:THREE.OneFactor,blendDst:THREE.OneMinusSrcAlphaFactor,uniforms:U,
     // k: doğum anı, ömür, boy, büyüme · c: renk, tür (0 duman, 1 ateş, 2 kıvılcım)
-    vertexShader:`attribute vec3 v;attribute vec4 k,c;varying vec4 C;varying float a,y;uniform float uT,uH;void main(){float t=uT-k.x,s=t/k.y;if(s<0.||s>=1.){gl_Position=vec4(2.,2.,2.,1.);gl_PointSize=0.;return;}
-      float d=c.w>1.5?.6:1.6;vec3 p=position+v*(1.-exp(-d*t))/d;if(c.w>1.5)p.y-=6.*t*t;else p.y+=t*(c.w>.5?3.:2.2);vec4 q=viewMatrix*vec4(p,1.);gl_Position=projectionMatrix*q;C=c;a=s;y=clamp((-q.z-3.)/9.,0.,1.);gl_PointSize=clamp((k.z+k.w*sqrt(s))*uH/max(-q.z,1.),1.5,420.);}`,
-    fragmentShader:`varying vec4 C;varying float a,y;uniform vec3 uL;void main(){vec2 u=gl_PointCoord-.5;float r=length(u)*2.;if(r>1.)discard;float s=smoothstep(1.,.0,r);
-      if(C.w<.5){float o=s*(1.-a)*smoothstep(0.,.06,a)*.62*y;vec3 c=C.rgb*uL*(1.1-.5*gl_PointCoord.y);gl_FragColor=vec4(c*o,o);}
-      else if(C.w<1.5){float o=s*s*pow(1.-a,1.4);gl_FragColor=vec4(mix(C.rgb*5.,vec3(.9,.18,.03),smoothstep(0.,.6,a))*o,o*.35);}
+    vertexShader:`attribute vec3 v;attribute vec4 k,c;varying vec4 C;varying float a,y,sd;uniform float uT,uH;void main(){float t=uT-k.x,s=t/k.y;if(s<0.||s>=1.){gl_Position=vec4(2.,2.,2.,1.);gl_PointSize=0.;return;}
+      float d=c.w>1.5?.6:1.6;vec3 p=position+v*(1.-exp(-d*t))/d;if(c.w>1.5)p.y-=6.*t*t;else p.y+=t*(c.w>.5?3.:2.2);vec4 q=viewMatrix*vec4(p,1.);gl_Position=projectionMatrix*q;C=c;a=s;sd=fract(k.x*7.31+position.x*.137+position.z*.071);y=clamp((-q.z-3.)/9.,0.,1.);gl_PointSize=clamp((k.z+k.w*sqrt(s))*uH/max(-q.z,1.),1.5,420.);}`,
+    fragmentShader:`varying vec4 C;varying float a,y,sd;uniform vec3 uL;uniform sampler2D tN;void main(){vec2 u=gl_PointCoord-.5;float r=length(u)*2.;if(r>1.)discard;float s=smoothstep(1.,.0,r),n=.5;if(C.w<1.5){float w=sd*6.28,co=cos(w),si=sin(w);n=texture2D(tN,mat2(co,-si,si,co)*u*.30+sd*vec2(3.1,5.7)+a*.02).r;s=smoothstep(.0,.75,(1.-r)*1.25+(n-.5)*(.9+.9*a)-a*.10)*smoothstep(1.,.62,r)*smoothstep(1.,.80,max(abs(u.x),abs(u.y))*2.);}
+      if(C.w<.5){float o=s*(1.-a)*smoothstep(0.,.06,a)*.62*y;vec3 c=C.rgb*uL*(1.18-.62*gl_PointCoord.y)*(.62+.76*n);gl_FragColor=vec4(c*o,o);}
+      else if(C.w<1.5){float o=s*pow(1.-a,1.3),h=clamp(n*1.5-a*.9+.1,0.,1.);vec3 c=mix(vec3(.16,.035,.01),mix(vec3(1.0,.22,.03),C.rgb*vec3(2.6,2.2,1.5),h*h),smoothstep(0.,.55,h+.25-a*.3));o*=.80;gl_FragColor=vec4(c*o,o*(.70+.2*a));}
       else gl_FragColor=vec4(C.rgb*6.*s*(1.-a),0.);}`});
   const o=new THREE.Points(g,m);o.frustumCulled=false;o.renderOrder=4;sc.add(o);let i=0,lo=1e9,hi=-1,sar=false;
   const ekle=(x,y,z,vx,vy,vz,omur,boy,buyu,r,gg,bb,tur)=>{b.position.array.set([x,y,z],i*3);b.v.array.set([vx,vy,vz],i*3);b.k.array.set([U.uT.value,omur,boy,buyu],i*4);b.c.array.set([r,gg,bb,tur],i*4);lo=Math.min(lo,i);hi=Math.max(hi,i);if(++i>=N){i=0;sar=true}};
@@ -72,6 +72,7 @@ export function savas(sc,low,ses){
   api.carp=(p,s)=>{const d=api.oyuncu?p.distanceTo(api.oyuncu.pos):500;api.sars=Math.max(api.sars,clamp(1.2-d/(260*s))*Math.min(s,2)*.5)};
   api.patlat=(p,s)=>{P.patla(p,s);ses.cal('patlama',p,Math.min(1.4,.6+s*.3));api.carp(p,s)};
 
+  api.yapi=tur=>new THREE.Mesh(geo[tur]??=mergeGeometries(YAP[tur]()),mat);
   // --- yer hedefleri
   api.yerHedef=(tur,x,z,o={})=>{geo[tur]??=mergeGeometries(YAP[tur]());const B=BILGI[tur],m=new THREE.Mesh(geo[tur],mat);const y=tur==='gemi'?0:zemin(x,z)-.15;m.position.set(x,y,z);m.rotation.y=o.don??R()*6.28;sc.add(m);
     const h={tur,ad:o.ad||B.ad,can:B.can,mc:B.can,r:B.r,p:B.p,b:B.b||1.5,m,pos:V(x,y+3,z),vel:V(),yer:1,ana:o.ana!==false,olu:0,at:2+R()*3,s:0,git:o.git,menzil:o.menzil};
@@ -101,7 +102,7 @@ export function savas(sc,low,ses){
       const arkada=t2.copy(o.pos).sub(h.pos).normalize().dot(h.f),pesinde=D<700&&t2.dot(o.f)>.9;
       if(h.ht<=0){h.ht=1.5+R()*2.2;h.hal=pesinde&&R()<.75?'kac':D<130?'uzak':'gel';h.kv=V(r2(1),r2(.55),r2(1)).normalize();h.ofs.set(r2(1),r2(1),r2(1)).multiplyScalar(D*.05*(1.2-h.isb))}
       if(h.hal==='gel')hed.copy(onle(h.pos,o.pos,o.vel,D<900?850:400)).add(h.ofs).sub(h.pos);else if(h.hal==='kac')hed.copy(h.f).multiplyScalar(.5).add(h.kv);else hed.copy(h.f).add(V(h.kv.x*.4,.35,h.kv.z*.4));
-      hed.normalize();const pay=h.pos.y-Math.max(y,zemin(h.pos.x,h.pos.z));if(pay<130)hed.y=Math.max(hed.y,.25+(130-pay)*.012);if(h.pos.y>1150)hed.y=Math.min(hed.y,-.2);
+      hed.normalize();const pay=h.pos.y-Math.max(y,zemin(h.pos.x,h.pos.z));if(pay<130)hed.y=Math.max(hed.y,.25+(130-pay)*.012);if(h.pos.y>Math.max(1150,o.pos.y+350))hed.y=Math.min(hed.y,-.2);
       const uy=api.hedef.find(x=>x!==h&&x.tur==='ucak'&&!x.olu&&x.pos.distanceTo(h.pos)<45);if(uy)hed.addScaledVector(t2.copy(h.pos).sub(uy.pos).normalize(),.4);
       h.yonel(hed.normalize(),1);h.c.thr=D>1100?1:D<260?.45:.75;h.c.ab=D>1900||h.hal==='kac'&&h.ust2;h.adim(dt,false);
       const hz=h.hal==='gel'&&D<820&&arkada>.985;if(hz&&h.at<=0){h.sa=(h.sa||0)+1;h.at=h.sa%14?.075:1.6+R()*1.6/api.zor;const yon=t2.copy(onle(h.pos,o.pos,o.vel,900)).sub(h.pos).normalize().add(V(r2(.022),r2(.022),r2(.022)).multiplyScalar(1.5-h.isb)).normalize();api.mermi(t3.copy(h.pos).addScaledVector(h.f,7),yon.multiplyScalar(900),4.5*api.zor,true);if(h.sa%3===1)ses.cal('top2',h.pos,.7)}

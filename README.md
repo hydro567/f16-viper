@@ -42,11 +42,13 @@ Uçak modelleri açık kaynaklardaki ölçülere göre yapılmış sadeleştiril
 
 Aynı uçak modelleriyle çalışan ayrı bir sayfa.
 
-- **Görevler:** beş bölümlük kısa hikâye. Halka geçişi, bot ve radar vurma, cephanelik bombalayıp kaçma, hava savaşı, son düşman.
-- **Serbest uçuş:** düşman, süre ve puan yok. Günün saati, renkli duman, sinema kamerası.
-- **Kaplamalar:** 10 tane; ikisi görev bitirince açılır. İlerleme tarayıcıda saklanır.
+- **Görevler:** beş bölümlük kısa hikâye.
+- **Hızlı savaş:** düşman ve kol arkadaşı sayısını seç, dalga dalga savaş. Rekor saklanır.
+- **Serbest uçuş:** pistten kalk, ateş alanını vur, in, yakıt ve silah al.
+- 1-9 tuşları uçuş sırasında bile uçağı değiştirir. Dört saat, beş hava durumu, kokpit ve sensör kamerası, iniş takımı, yakıt, paraşüt, ses duvarı.
 
-Kaynak `js/oyun/` içinde: `dunya.js` arazi ve gökyüzü, `ucus.js` uçuş, `savas.js` silahlar ve düşmanlar, `gorev.js` hikâye, `kaplama.js` boyalar, `hud.js` gösterge, `ses.js` sesler, `oyun.js` ana akış.
+Kaynak `js/oyun/` içinde: `dunya.js` arazi ve gökyüzü, `ucus.js` uçuş ve yer fiziği, `savas.js` silahlar ve düşmanlar, `ek.js` havaalanı ve paraşüt, `gorev.js` hikâye, `kaplama.js` boyalar, `hud.js` gösterge, `ses.js` sesler, `oyun.js` ana akış.
 
 - `bash tools/derle.sh` siteyi ve oyunu birlikte derler.
+- `node tools/arazi.mjs KLASOR` ardından `py tools/arazi.py KLASOR` dağları yeniden üretir (akarsu aşındırması, `assets/arazi`).
 - `py tools/telsiz.py` telsiz konuşmalarını yeniden üretir.
