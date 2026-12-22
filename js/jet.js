@@ -15,7 +15,7 @@ export function moonStar(g,x,y,r,fg='#fff',bg='#d3132b'){ // ay yıldız
 }
 export function roundel(g,[x,y],r){for(const[k,c]of[[1,'#b3182b'],[.68,'#e9e6e0'],[.36,'#b3182b']]){g.fillStyle=c;g.beginPath();g.arc(x,y,r*k,0,7);g.fill()}}
 
-function paint(g,bump){
+function paint(g,bump,sk){
   const R=rng(16),poly=(m,pts)=>{g.beginPath();pts.forEach((p,i)=>g[i?'lineTo':'moveTo'](...m(...p)));g.closePath()};
   const line=(m,pts,w=2.2,a=.55)=>{g.strokeStyle=bump?`rgba(0,0,0,${Math.min(1,a*1.6)})`:`rgba(18,22,26,${a})`;g.lineWidth=bump?w*1.5:w;g.beginPath();pts.forEach((p,i)=>g[i?'lineTo':'moveTo'](...m(...p)));g.stroke();
     // perçinler
@@ -25,7 +25,7 @@ function paint(g,bump){
   const all=[top,bot],sides=[left,right],both=f=>{f(1);f(-1)};
   if(bump){g.fillStyle='#808080';g.fillRect(0,0,AW,AH)}
   else{
-    const LIGHT='#8e989f',MID='#737d85',DARK='#4f585f';
+    const [LIGHT,MID,DARK]=sk?.f16||['#8e989f','#737d85','#4f585f'];
     g.fillStyle=MID;g.fillRect(0,0,2000,3200);g.fillStyle=LIGHT;g.fillRect(2000,0,2000,3200);
     g.fillStyle=MID;g.fillRect(0,3200,AW,2000);
     // üst yüzey: koyu "gunship gray" bölge
@@ -34,6 +34,7 @@ function paint(g,bump){
       g.fillStyle=LIGHT;poly(m,[[-1,-.30],[2,-.34],[6,-.5],[10,-.42],[14.6,-.3],[14.6,-3],[-1,-3]]);g.fill()}
     // radom
     g.fillStyle='rgba(70,76,82,.55)';for(const m of all){poly(m,[[-1,-1],[1,-1],[1,1.95],[-1,1.95]]);g.fill()}for(const m of sides){poly(m,[[-1,1],[1.95,1],[1.95,-1.2],[-1,-1.2]]);g.fill()}
+    if(sk?.desen){g.save();g.scale(200,200);sk.desen(g,AW/200,AH/200,rng(77));g.restore()}
     // boya dalgalanması
     for(let i=0;i<2600;i++){const x=R()*AW,y=R()*AH,r=20+R()*120;const q=g.createRadialGradient(x,y,0,x,y,r),c=R()<.5?'255,255,255':'0,0,0';q.addColorStop(0,`rgba(${c},${.012+.03*R()})`);q.addColorStop(1,`rgba(${c},0)`);g.fillStyle=q;g.fillRect(x-r,y-r,2*r,2*r)}
     // akış yönünde kir izleri
@@ -76,12 +77,14 @@ function paint(g,bump){
   text(top,2.2,9.15,'BASMAYIN',18,'#23292e');text(top,-2.2,9.15,'BASMAYIN',18,'#23292e');
 }
 
-function atlas(scale,bump){
-  const c=document.createElement('canvas');c.width=AW*scale;c.height=AH*scale;const g=c.getContext('2d');g.scale(scale,scale);paint(g,bump);
+function atlas(scale,bump,sk){
+  const c=document.createElement('canvas');c.width=AW*scale;c.height=AH*scale;const g=c.getContext('2d');g.scale(scale,scale);paint(g,bump,sk);
   const t=new THREE.CanvasTexture(c);t.flipY=false;t.anisotropy=8;if(!bump)t.colorSpace=THREE.SRGBColorSpace;return t;
 }
 
-let proto;
+let proto,ilkMap,simdi;
+export function f16Kapla(low,sk){let b;proto.traverse(o=>{if(o.isMesh&&o.material.name==='Body')b=o.material});ilkMap??=b.map;const x=sk?atlas(low?.4:.6,false,sk):ilkMap;b.map=x;b.roughness=sk?.pr??.46;b.metalness=sk?.mt??.3;if(simdi&&simdi!==ilkMap)simdi.dispose();simdi=x}
+export const f16Kaynak=()=>proto;
 export async function loadJet(low,onProgress){
   const gltf=await new GLTFLoader().loadAsync('assets/f16.glb',e=>e.total&&onProgress?.(e.loaded/e.total));
   proto=gltf.scene;ac(proto);

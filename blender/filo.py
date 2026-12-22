@@ -104,13 +104,23 @@ def gizli(name, K, n=150, cut=None):
         bmesh.ops.delete(bm, geom=[q for q in bm.faces if hit(q)], context='FACES'); bm.to_mesh(o.data); bm.free()
     return o
 
-def surf(st, n=12):
-    """kanat/kuyruk: st = [(x, z, hucum s, firar s, yarikalinlik)]"""
+def profil(u):
+    """simetrik kanat profili, en kalin yeri 1"""
+    return 10 * (.2969 * math.sqrt(u) - .126 * u - .3516 * u ** 2 + .2843 * u ** 3 - .1036 * u ** 4) * .985 + .015
+
+def dilim(st, F, n=14):
+    """kanadin veter boyunca F araligini alan parca. st = [(x, z, hucum s, firar s, yarikalinlik)], F = her istasyonda (q0, q1)"""
     rings = []
     for i, (x, z, le, te, h) in enumerate(st):
-        a, b = st[max(i - 1, 0)], st[min(i + 1, len(st) - 1)]; d = np.array([b[0] - a[0], b[1] - a[1]]); d /= np.linalg.norm(d)
-        rings.append([P(x - d[1] * t, s, z + d[0] * t) for s, t in foil(le, te, h, n)])
+        a, b = st[max(i - 1, 0)], st[min(i + 1, len(st) - 1)]; d = np.array([b[0] - a[0], b[1] - a[1]]); d /= np.linalg.norm(d); q0, q1 = F[i]
+        q = q1 * (1 - np.cos(np.linspace(0, pi / 2, n))) if q0 <= 0 else np.linspace(q0, q1, n)
+        pt = [(le + (te - le) * u, h * profil(u)) for u in q]
+        rings.append([P(x - d[1] * k, s, z + d[0] * k) for s, k in pt + [(s, -k) for s, k in (pt[::-1] if q0 > 0 else pt[:0:-1])]])
     return loft(rings)
+
+def surf(st, n=12):
+    """kanat/kuyruk: st = [(x, z, hucum s, firar s, yarikalinlik)]"""
+    return dilim(st, [(0, 1)] * len(st), n)
 
 def hinged(name, pieces, a, b, parent=None):
     """menteseli parca: dugumun yerel X ekseni a->b mentese cizgisi, JS'te rotation.x ile doner.
@@ -149,15 +159,11 @@ def lifting(name, st, cs=(), whole=False, tag='', n=12):
         for c in cs:
             if c[1] + e - 1e-9 <= u <= c[2] - e + 1e-9: return c[3]
         return 0
-    main = []
-    for u in sorted(us):
-        x, z, le, te, h = stat(st, u); f = cut(u); main.append((x, z, le, te - f * (te - le), h))
-    part(name + tag, surf(main, n), sharp=45)
+    us = sorted(us); part(name + tag, dilim([stat(st, u) for u in us], [(0, 1 - cut(u)) for u in us], n), sharp=40)
     for cn, u0, u1, f in cs:
-        q = []
-        for u in [u0 + e] + [u for u in d if u0 + e < u < u1 - e] + [u1 - e]:
-            x, z, le, te, h = stat(st, u); q.append((x, z, te - f * (te - le) + .012, te, h * .5))
-        hinged(cn + tag, [(surf(q, 8), None)], P(q[0][0], q[0][2], q[0][1]), P(q[-1][0], q[-1][2], q[-1][1]))
+        us2 = [u0 + e] + [u for u in d if u0 + e < u < u1 - e] + [u1 - e]; q = [stat(st, u) for u in us2]
+        ek = lambda k: P(q[k][0], q[k][3] - f * (q[k][3] - q[k][2]), q[k][1])
+        hinged(cn + tag, [(dilim(q, [(1 - f + .012 / max(a[3] - a[2], .1), 1) for a in q], 7), None)], ek(0), ek(-1))
 
 def wings(name, st, n=12, cs=(), whole=False):
     for k, q in (('L', st), ('R', [(-x, *r) for x, *r in st])): lifting(name, q, cs, whole, k, n)
@@ -169,9 +175,17 @@ def blade(x, s, z, h, down=False):
 def detay(pitot=None, blades=(), beacon=(), form=()):
     """pitot (s, z, boy), anten bicakleri, yanip sonen kirmizi isiklar (s, z), yesil kol isiklari [(s, z, boy)]"""
     if pitot: s, z, L = pitot; part('Pitot', merge([tube(P(0, s - L, z), P(0, s + .08, z), .012, .03, 8), tube(P(0, s - L - .08, z), P(0, s - L, z), .004, .012, 6)]), 'Chrome')
+    blades = [(b[0], b[1], (ustz(b[0], b[1] + .1) or 0) - .015, *b[3:]) if b[2] is None else b for b in blades]
+    beacon = [(s, (ustz(0, s) or 0) + .01 if z is None else z) for s, z in beacon]
     if blades: part('Anten', merge([blade(*b) for b in blades]), 'Dark')
-    for s, z in beacon: part('Beacon', revolve([(s - .1, .002), (s - .06, .055), (s + .06, .055), (s + .1, .002)], 0, z, 10), 'Beacon')
-    if form: part('Form', merge([box(k * x, k * (x + .02), s, s + L, z, z + .05) for s, z, L, x in form for k in (1, -1)]), 'Form', smooth=False)
+    for s, z in beacon: part('Beacon', revolve([(s - .09, .002), (s - .05, .036), (s + .05, .036), (s + .09, .002)], 0, z, 12), 'Beacon')
+    if form:
+        F = []
+        for s, z, L, _ in form:
+            for k in (1, -1):
+                g = [[(yanx(q, zz) + .006, q, zz) for zz in (z, z + .055)] for q in np.linspace(s, s + L, 9)]
+                if max(a[0] for r in g for a in r) < 8: F.append((lambda v: (v, [(2 * i, 2 * i + 1, 2 * i + 3, 2 * i + 2) for i in range(8)]))([P(k * a, b, c) for r in g for a, b, c in r]))
+        if F: part('Form', merge([(v, f if v[0][0] < 0 else [q[::-1] for q in f]) for v, f in F]), 'Form', smooth=False, recalc=False)
 
 def quad(c, s, n=32, p=4.5, k=1.):
     """dort koseli yumusak kesit. c: (x,z) ic-alt, dis-alt, dis-ust, ic-ust"""
@@ -210,27 +224,72 @@ def nozzle(x, z, s0, s1, r0, r1, n=30, tag='', saw=0.):
     o = part('Burner' + tag, ([P(x + r0 * .8 * cos(t), s0 + .2, z + r0 * .8 * sin(t)) for t in np.linspace(0, 2 * pi, 24, endpoint=False)], [tuple(range(24))]), 'Burner', recalc=False)
     if o.data.polygons[0].normal.y < 0: o.data.flip_normals()
 
-def canopy(s0, s1, w, zf, h, seats, side=False):
-    """cam: s0-s1, yarigenislik w, taban egrisi zf, yukseklik h; seats: [(s, z)] pilot goz yerleri"""
-    n = 34; R = []
-    for i in range(n + 1):
-        u = i / n; s = s0 + (s1 - s0) * u; k = max(.015, max(0, sin(pi * u ** .9)) ** .55)
-        ww = w * max(.03, min(1, sin(pi * min(max(u, .004), .996)) * 1.75) ** .6)
-        zt = zf(s) + h * k; zb = zf(s)
-        if GOVDE:   # cam govdeden tasmasin: kenari, govdenin cami tasiyacak kadar genis oldugu yere indir
-            for d in np.linspace(0, .4, 41):
-                if yanx(s, zf(s) - d) * .95 >= ww: break
-            zb = zf(s) - d; ww = min(ww, yanx(s, zb) * .95); zb -= .02
-        R.append([P(ww * math.copysign(abs(cos(a)) ** .92, cos(a)), s, zb + (zt - zb) * max(0, sin(a)) ** .92) for a in np.linspace(0, pi, 21)])
-    rail = [tube(R[i][j], R[i + 1][j], .028, n=6) for j in (0, 20) for i in range(1, n - 1)]
-    for b in ([.30] if len(seats) < 2 else [.24, .53]):
-        q = R[int(b * n)]; rail += [tube(q[i], q[i + 1], .024, n=6) for i in range(20)]
-    gl = (loft(R, False, False, closed=False), 'Glass'); fr = (merge(rail), 'Dark')
-    if side: hinged('Canopy', [gl, fr], P(-w, s0 + .3, zf(s0 + .3)), P(-w, s1 - .1, zf(s1 - .1)))
+def kesit_gizli(K):
+    cs = [curve([(k[0], k[i]) for k in K]) for i in range(1, 11)]
+    def f(s):
+        zt, xu, zu, xc, zc, xl, zl, xb, zbo, zb = [c(s) for c in cs]
+        return chaikin([(0, zt), (xu * .5, (zt + zu) * .5 + .02 * xu), (xu, zu), (xc, zc)], 4), chaikin([(xc, zc), (xl, zl), (xb, zbo), (0, zb)], 4), zc
+    return f
+def kesit_yuvarlak(K):
+    cs = [curve([(k[0], k[i]) for k in K]) for i in range(1, 7)]
+    def f(s):
+        w, t, b, zc, nu, nl = [c(s) for c in cs]
+        el = lambda a, h, n: (w * abs(cos(a)) ** (2 / n), zc + h * abs(sin(a)) ** (2 / n))
+        return [el(a, t - zc, nu) for a in np.linspace(pi / 2, 0, 60)], [el(a, b - zc, nl) for a in np.linspace(0, pi / 2, 60)], zc
+    return f
+
+def govde(kf, a, b, t0, tepe, gen, esik, s0, s1, seats, n=120, us=2.3, kes=(.3,), yan=False, sharp=28, nu=30, nl=16):
+    """kabin camiyla tek yuzey govde. kf: kesit fonksiyonu, tepe/gen: kabin sirtinin yukseklik ve yari genislik egrisi,
+    esik: cam alt kenari egrisi. Cam bu yuzeyden kesilir, o yuzden govdeden tasamaz."""
+    def yar(poly, zc, th):
+        q = np.array(poly, float); ang = np.arctan2(q[:, 1] - zc, q[:, 0]); r = np.hypot(q[:, 0], q[:, 1] - zc); o = np.argsort(ang)
+        return float(np.interp(th, ang[o], r[o]))
+    def yarim(s, k=1.):
+        up, lo, zc = kf(s); w, c = max(gen(s), .02), max(tepe(s) - zc, .02)
+        can = [(w * abs(cos(q)) ** (2 / us), zc + c * abs(sin(q)) ** (2 / us)) for q in np.linspace(0, pi / 2, 60)]; R = []
+        for th in np.linspace(pi / 2, 0, nu):
+            r0, r1 = yar(up, zc, th), yar(can, zc, th); m = max(r0, r1); r = m + .022 * math.log(math.exp((r0 - m) / .022) + math.exp((r1 - m) / .022)) if s > t0 and r1 > r0 * .5 and w > .03 else r0
+            R.append((r * cos(th) * k, zc + r * sin(th)))
+        for th in np.linspace(0, -pi / 2, nl)[1:]: r = yar(lo, zc, th); R.append((r * cos(th) * k, zc + r * sin(th)))
+        R[0] = (0, R[0][1]); R[-1] = (0, R[-1][1]); return R
+    ss = a + (b - a) * (1 - np.cos(np.linspace(0, pi / 2, 14))) * .1; ss = list(ss) + list(np.linspace(ss[-1], b, n)[1:])
+    vf = loft([(lambda h: [P(x, s, z) for x, z in h] + [P(-x, s, z) for x, z in h[-2:0:-1]])(yarim(s)) for s in ss])
+    o = part('Fuselage', sakla(vf), sharp=sharp)
+    # yan gorunuste esik ustundeki bolge: kesici
+    q = [(s, esik(s)) for s in np.linspace(s0, s1, 40)]; poly = q + [(s1 - .0, 4), (s0, 4)]; m = len(poly)
+    kesici = obj('Kesici', [P(x, s, z) for x in (-3, 3) for s, z in poly], [tuple(range(m)), tuple(range(2 * m - 1, m - 1, -1))] + [(i, i + m, (i + 1) % m + m, (i + 1) % m) for i in range(m)], 'Dark', smooth=False)
+    cam = o.copy(); cam.data = o.data.copy(); bpy.context.scene.collection.objects.link(cam)
+    for oo, op in ((o, 'DIFFERENCE'), (cam, 'INTERSECT')):
+        md = oo.modifiers.new('k', 'BOOLEAN'); md.operation = op; md.solver = 'MANIFOLD'; md.object = kesici; md.material_mode = 'TRANSFER'
+        bpy.context.view_layer.update(); me = bpy.data.meshes.new_from_object(oo.evaluated_get(bpy.context.evaluated_depsgraph_get())); oo.modifiers.clear(); oo.data = me
+        di = [i for i, x in enumerate(me.materials) if x and x.name == 'Dark']; bm = bmesh.new(); bm.from_mesh(me)
+        bmesh.ops.delete(bm, geom=[f for f in bm.faces if f.material_index in di and (op == 'INTERSECT' or abs(f.normal.z) > .5)], context='FACES'); bm.to_mesh(me); bm.free()
+        me.polygons.foreach_set('use_smooth', [True] * len(me.polygons)); me.set_sharp_from_angle(angle=radians(sharp))
+    bpy.data.objects.remove(kesici)
+    gv = [tuple(v.co) for v in cam.data.vertices]; gf = [tuple(p.vertices) for p in cam.data.polygons]; bpy.data.objects.remove(cam)
+    if not gf: raise SystemExit('cam bos: ' + ROOT.name)
+    # cerceve: esik boyunca ve kemerlerde
+    sk = np.linspace(s0 + .02, s1 - .01, 46); xw = [min(yanx(s, esik(s) - .004), 1) for s in sk]
+    ray = lambda k, dz, r: [tube(P(k * xw[i], sk[i], esik(sk[i]) + dz), P(k * xw[i + 1], sk[i + 1], esik(sk[i + 1]) + dz), r, n=6) for i in range(len(sk) - 1)]
+    def kemer(s, r):
+        h = [(x, z) for x, z in yarim(s, .994) if z > esik(s)]; h = h + [(yanx(s, esik(s) - .004) * .994, esik(s))]; h = [(-x, z) for x, z in h[:0:-1]] + h
+        return [tube(P(h[i][0], s, h[i][1] - .004), P(h[i + 1][0], s, h[i + 1][1] - .004), r, n=6) for i in range(len(h) - 1)]
+    fr = ray(1, .012, .02) + ray(-1, .012, .02) + kemer(s1 - .02, .024)
+    for u in kes: fr += kemer(s0 + (s1 - s0) * u, .022)
+    gl = ((gv, gf), 'Glass'); fr = (merge(fr), 'Dark'); zf = esik
+    if yan: w = xw[20]; hinged('Canopy', [gl, fr], P(-w, s0 + .3, zf(s0 + .3)), P(-w, s1 - .1, zf(s1 - .1)))
     else: hinged('Canopy', [gl, fr], P(-1, s1 - .05, zf(s1 - .05) + .05), P(1, s1 - .05, zf(s1 - .05) + .05))
-    part('Tub', loft([[P(x * min(w * .97 * max(.03, min(1, sin(pi * (s - s0) / (s1 - s0)) * 1.75) ** .6), maxw(s, zf(s)) * .88), s, z) for x, z in ((-1, zf(s) - .02), (-.92, zf(s0) - .5), (.92, zf(s0) - .5), (1, zf(s) - .02))] for s in np.linspace(s0 + .06, s1 - .06, 16)], closed=False, cap0=False, cap1=False), 'Cockpit', smooth=False)
+    # kabin ici: esikten asagi inen tekne, yan konsollar
+    T = []
+    for s, w in zip(sk, xw):
+        z = esik(s); T.append([P(x * w, s, zz) for x, zz in ((-.995, z), (-.90, z - .03), (-.84, z - .20), (-.80, z - .62), (.80, z - .62), (.84, z - .20), (.90, z - .03), (.995, z))])
+    o = part('Tub', loft(T, closed=False), 'Cockpit', smooth=False, recalc=False)
+    if o.data.polygons[len(o.data.polygons) // 2].normal.z < 0: o.data.flip_normals()
     for i, (s, z) in enumerate(seats):
-        part('Panel%d' % i, box(-w * .8, w * .8, s - .75, s - .6, z - .7, z - .16), 'Dark', smooth=False)
+        w = float(np.interp(s, sk, xw)) * .78
+        part('Konsol%d' % i, merge([box(k * w - .07, k * w + .07, s - .55, s + .25, z - .8, z - .44) for k in (1, -1)]), 'Dark', smooth=False)
+        wp = float(np.interp(s - .76, sk, xw)) * .84
+        part('Panel%d' % i, box(-wp, wp, s - .75, s - .6, z - .7, z - .16), 'Dark', smooth=False)
         part('Seat%d' % i, merge([box(-.2, .2, s + .16, s + .32, z - .85, z + .06), box(-.12, .12, s + .14, s + .28, z + .0, z + .13)]), 'Dark', smooth=False)
         part('Suit%d' % i, loft([sect(s + .02, .1, z - .12, z - .2, z - .16, 2, 2, 14), sect(s + .05, .26, z - .16, z - .75, z - .4, 2.4, 2.4, 14), sect(s + .2, .24, z - .18, z - .75, z - .4, 2.4, 2.4, 14)]), 'Suit')
         part('Helmet%d' % i, revolve([(s - .15 + .3 * u, .145 * math.sqrt(max(0, 1 - (2 * u - 1) ** 2))) for u in np.linspace(0, 1, 11)], 0, z, 16), 'Helmet')
@@ -271,21 +330,28 @@ def store(name, x, s, z, L, r, fins=True, material='Missile', pylon=0):
         obj(name + 'F', *loc(merge(F)), material, e)
     if pylon: part(name + 'Pylon', surf([(x, z + r, s + L * .25, s + L * .75, .035), (x, z + r + pylon, s + L * .2, s + L * .85, .045)], 8))
 
-def gear(name, pts, r, w=.1, kapak=0):
-    """katlanan takim: pts = [(x, s, zust, zalt)]; kapak: takim kapagi boyu (0 = yok)"""
+def gear(name, pts, r, w=.1, kapak=0, ic=1.):
+    """katlanan takim: pts = [(x, s, zust, zalt)]; kapak: takim kapagi boyu (0 = yok); ic: dikme ustunun x carpani (yana acik bacak)"""
     for i, (x, s, zt, zb) in enumerate(pts):
-        e = empty(name + str(i), ROOT); piv = P(x, s, zt); e.location = piv; q = lambda a, b, c: (a - piv[0], b - S0 - piv[1], c - piv[2])
+        e = empty(name + str(i), ROOT); piv = P(x, s, zt); e.location = piv; q = lambda a, b, c: (a - piv[0], b - S0 - piv[1], c - piv[2]); xt = x * ic
+        za = zb + r; R1 = r * .20; ym = 1 if x >= 0 else -1; tek = abs(x) > .05; xs = x - ym * (w + R1 * .9) if tek else x  # ana takimda dikme tekerin ic yaninda
+        kl = min((zt - za) * .55, r * 1.6)
         if kapak:
-            yan = [1, -1] if abs(x) < .05 else [1 if x > 0 else -1]
-            for k in yan:
-                xx = x + k * (w + .14); a, b = s - kapak * .5, s + kapak * .5; z0, z1 = zt - .02, zb + r + .45
-                V = [q(xx, a, z0), q(xx, b, z0), q(xx, b - .12, z1), q(xx, a + .12, z1)]; V += [(v[0] + k * .025, v[1], v[2]) for v in V]
+            for k in ([ym] if tek else [1, -1]):
+                xx = x + k * (w + .09); a, b = s - kapak * .5, s + kapak * .5; z0, z1 = zt - .02, max(za + r * .25, zt - kapak * .75)
+                V = [q(xx, a, z0), q(xx, b, z0), q(xx, b - .14, z1), q(xx, a + .14, z1)]; V += [(v[0] + k * .022, v[1], v[2]) for v in V]
                 obj(name + 'D%d%s' % (i, 'L' if k > 0 else 'R'), V, [(0, 1, 2, 3), (7, 6, 5, 4), (0, 4, 5, 1), (1, 5, 6, 2), (2, 6, 7, 3), (3, 7, 4, 0)], BODY, e, sharp=30)
-            obj(name + 'K%d' % i, *merge([tube(q(x, s - .05, zb + r + .75), q(x, s + .22, zb + r + .5), .022), tube(q(x, s + .22, zb + r + .5), q(x, s - .02, zb + r + .32), .022)]), 'Gear', e)
-        obj(name + 'S%d' % i, *merge([tube(q(x, s, zt), q(x, s, zb + r + .25), .05), tube(q(x, s, zb + r + .3), q(x, s, zb + r), .035), tube(q(x - w, s, zb + r), q(x + w, s, zb + r), .03), tube(q(x, s + .45, zt), q(x, s, zb + r + .4), .025)]), 'Gear', e)
-        prof = [(-w, r * .55), (-w, r * .9), (-w * .6, r), (w * .6, r), (w, r * .9), (w, r * .55)]
-        obj(name + 'T%d' % i, *loft([[q(x + a, s + b * cos(t), zb + r + b * sin(t)) for t in np.linspace(0, 2 * pi, 24, endpoint=False)] for a, b in prof]), 'Tire', e, sharp=50)
-        obj(name + 'H%d' % i, *tube(q(x - w * .98, s, zb + r), q(x + w * .98, s, zb + r), r * .55, n=20), 'Gear', e)
+                obj(name + 'B%d%s' % (i, 'L' if k > 0 else 'R'), *merge([tube(q(xs, s + d, za + kl), q(xx, s + d, za + kl * 1.1), .014, n=6) for d in (-.03, .06)]), 'Gear', e)
+        G = [tube(q(xt - (x - xs), s, zt + .05), q(xs, s, za + kl), R1, n=16), tube(q(xs, s, za + kl + .02), q(xs, s, za + kl - .03), R1 * 1.25, n=16),
+             tube(q(xt - (x - xs), s + r * 1.5, zt), q(xs, s, za + kl + .06), R1 * .5, n=8), tube(q(xs, s + R1 * .8, za + kl), q(xs, s + r * .62, za + kl * .55), R1 * .35, n=8), tube(q(xs, s + r * .62, za + kl * .55), q(xs, s + R1 * .5, za + .03), R1 * .35, n=8)]
+        if tek: G.append(tube(q(xs, s, za), q(x + ym * w * .5, s, za), R1 * .8, n=12))
+        else: G += [tube(q(x - w - .03, s, za), q(x + w + .03, s, za), R1 * .55, n=10)] + [tube(q(x + k * (w + .025), s, za), q(x + k * (w + .025), s, za + r * 1.12), R1 * .5, n=8) for k in (1, -1)] + [tube(q(x - w - .04, s, za + r * 1.12), q(x + w + .04, s, za + r * 1.12), R1 * .6, n=8)]
+        obj(name + 'S%d' % i, *merge(G), 'Gear', e)
+        obj(name + 'P%d' % i, *tube(q(xs, s, za + kl), q(xs, s, za + (.0 if tek else r * 1.1)), R1 * .72, n=14), 'Chrome', e)
+        don = lambda pr, k=36: loft([[q(x + a, s + b * cos(t), za + b * sin(t)) for t in np.linspace(0, 2 * pi, k, endpoint=False)] for a, b in pr])
+        yv = [(w * .92 * math.copysign(abs(sin(a)) ** .55, sin(a)), r * (.80 + .20 * abs(cos(a)) ** .5)) for a in np.linspace(-pi / 2, pi / 2, 11)]
+        obj(name + 'T%d' % i, *don([(-w * .80, r * .56), (-w * .92, r * .66)] + yv + [(w * .92, r * .66), (w * .80, r * .56)]), 'Tire', e, sharp=60)
+        obj(name + 'H%d' % i, *don([(-w * .80, r * .58), (-w * .72, r * .5), (-w * .4, r * .42), (-w * .5, r * .2), (-w * .86, r * .17), (-w * .88, .002), (w * .88, .002), (w * .86, r * .17), (w * .5, r * .2), (w * .4, r * .42), (w * .72, r * .5), (w * .80, r * .58)], 24), 'Gear', e, sharp=40)
 
 def nav(x, s, z):
     for k, m in ((1, 'NavRed'), (-1, 'NavGreen')): part(m, revolve([(s - .12, .002), (s - .05, .035), (s + .05, .035), (s + .12, .002)], k * x, z, 8), m)
@@ -298,32 +364,33 @@ def doors(name, w, s0, s1, z):
 
 # ================================================================ KAAN  (21 x 14 m, cift motor)
 start('KAAN', 21, 14, 5, 3.6, (.36, .39, .42), 11)
-gizli('Fuselage', [
+KK = kesit_gizli([
     # s     ustz  omuzx omuzz  cinex cinez  altx  altz   tabx  tabz   altz
     (0,     -.17, .004, -.17,  .006, -.17,  .004, -.17,  .002, -.17,  -.17),
     (.6,    .02,  .10,  -.03,  .22,  -.15,  .15,  -.25,  .07,  -.28,  -.29),
     (2,     .33,  .30,  .22,   .56,  -.10,  .42,  -.42,  .20,  -.55,  -.57),
     (3.6,   .60,  .46,  .48,   .84,  -.03,  .64,  -.60,  .32,  -.78,  -.79),
-    (5.5,   .80,  .60,  .68,   1.04, .10,   .80,  -.74,  .42,  -.92,  -.94),
-    (7.5,   1.00, .78,  .90,   1.32, .24,   .95,  -.84,  .55,  -1.0,  -1.02),
-    (10,    .95,  1.05, .95,   1.80, .30,   1.30, -.74,  .75,  -1.03, -1.05),
+    (5.5,   .74,  .60,  .62,   1.04, .10,   .80,  -.74,  .42,  -.92,  -.94),
+    (7.5,   .86,  .80,  .76,   1.32, .24,   .95,  -.84,  .55,  -1.0,  -1.02),
+    (10,    .90,  1.05, .86,   1.80, .30,   1.30, -.74,  .75,  -1.03, -1.05),
     (13,    .84,  1.10, .92,   2.02, .27,   1.42, -.70,  .85,  -1.0,  -1.01),
     (16,    .64,  1.00, .78,   1.90, .18,   1.32, -.58,  .80,  -.85,  -.86),
     (18.4,  .38,  .88,  .52,   1.45, .08,   1.10, -.44,  .70,  -.61,  -.62),
-    (19.6,  .10,  .60,  .16,   .78,  0,     .64,  -.20,  .40,  -.25,  -.25)], cut=(3.75, 6.75, .5, .3))
+    (19.6,  .10,  .60,  .16,   .78,  0,     .64,  -.20,  .40,  -.25,  -.25)])
+govde(KK, 0, 19.6, 2.4, curve([(2.4,.20),(2.95,.44),(3.5,.75),(4.2,1.04),(5,1.20),(5.8,1.25),(6.8,1.23),(8.5,1.13),(11,.99),(14,.80),(16.5,.56),(19.6,.02)]), curve([(2.4,.14),(3,.32),(3.8,.46),(5,.54),(6.5,.55),(8.5,.60),(11,.72),(14,.80),(17,.7),(19.6,.4)]),
+      curve([(2.7,.44),(3.6,.53),(5,.62),(6.6,.78)]), 2.75, 6.5, [(4.75, .98)], n=110, us=2.15, kes=(.985,))
 intake('Intake', [(6.9,[(.98,-.92),(1.86,-.92),(2.18,.17),(1.24,.20)]),(9,[(.92,-1.0),(2.0,-.98),(2.32,.24),(1.4,.27)]),(13,[(.8,-1.0),(1.92,-.95),(2.1,.22),(1.3,.25)]),(18.2,[(.4,-.6),(1.28,-.58),(1.4,.05),(.8,.07)])], rx=.75, rz=-.45)
 wings('Lex', [(.85,.02,4.6,10,.05),(1.35,.18,6.3,12,.07),(2.2,.25,8.4,16,.08)])
 wings('Wing', [(1.6,.25,7.9,17.0,.19),(2.2,.23,8.5,16.95,.15),(4.6,.12,11.2,16.1,.09),(7.0,.02,13.9,15.2,.04)], n=22, cs=[('Flap',.08,.5,.24),('Ail',.52,.95,.24)])
 wings('Stab', [(1.5,.06,16.5,19.4,.09),(1.9,.06,16.8,20.0,.08),(4.5,0,19.5,20.9,.03)], whole=True)
 wings('Fin', [(1.62,.45,13.9,18.3,.11),(1.75,.75,14.3,18.4,.10),(2.85,3.2,16.9,18.9,.035)], cs=[('Rud',.12,.84,.3)])
-gear('GearN', [(0, 4.4, -.8, -2.3)], .3, .09, kapak=1.0); gear('GearM', [(1.45, 12.7, -.95, -2.3), (-1.45, 12.7, -.95, -2.3)], .4, .14, kapak=1.3)
-detay(blades=[(0, 8.4, 1.0, .24), (0, 11.6, -1.04, .2, True), (0, 6.2, -.94, .16, True)], beacon=[(9.6, 1.02), (15.6, -.9)], form=[(6.2, -.2, 1.4, .95), (15.4, .45, 1.6, 1.82)])
+gear('GearN', [(0, 4.4, -.7, -2.3)], .31, .10, kapak=1.2); gear('GearM', [(1.5, 12.4, -.8, -2.3), (-1.5, 12.4, -.8, -2.3)], .42, .15, kapak=1.5)
+detay(blades=[(0, 8.4, None, .2), (0, 11.6, -1.04, .2, True), (0, 6.2, -.94, .16, True)], beacon=[(9.6, None), (15.6, -.9)], form=[(6.2, -.2, 1.4, .95), (15.4, .45, 1.6, 1.82)])
 for k, t in ((.74, 'L'), (-.74, 'R')): nozzle(k, -.05, 18.1, 20.2, .60, .47, n=40, tag=t)
 # gozlem pencereleri (EO-DAS), kenarlarda ve sirtta; kanat ve dikey kuyruk uclarinda statik bosalticilar
-part('EoDas', merge([revolve([(s - .14, .002), (s - .08, .06), (s + .08, .06), (s + .14, .002)], x, z, 12) for s, x, z in ((3.0, .69, -.1), (3.0, -.69, -.1), (6.9, 0, .99), (2.5, 0, -.55))]), 'Seeker')
+part('EoDas', merge([revolve([(s - .14, .002), (s - .08, .06), (s + .08, .06), (s + .14, .002)], x, z, 12) for s, x, z in ((3.0, .69, -.1), (3.0, -.69, -.1), (7.4, 0, 1.2), (2.5, 0, -.55))]), 'Seeker')
 te = lambda x: 16.95 + (x - 2.2) * (16.1 - 16.95) / 2.4 if x < 4.6 else 16.1 + (x - 4.6) * (15.2 - 16.1) / 2.4
 part('Wick', merge([tube(P(k * x, te(x) - .02, .16 - .06 * (x - 4.6)), P(k * x, te(x) + .22, .16 - .06 * (x - 4.6)), .006, .009, 6) for x in (5.6, 6.3, 6.9) for k in (1, -1)] + [tube(P(k * 2.8, 18.85, 3.12), P(k * 2.82, 19.1, 3.14), .006, .009, 6) for k in (1, -1)]), 'Chrome')
-canopy(3.4, 7.2, .56, curve([(3.4,.50),(5,.60),(7.2,.90)]), .80, [(4.9, 1.04)])
 doors('Door', .72, 9.0, 13.2, -1.055)
 store('Gok', .3, 9.4, -.95, 3.6, .09); store('Gok2', -.3, 9.4, -.95, 3.6, .09)
 nav(6.98, 14.5, -.08)
@@ -331,34 +398,36 @@ part('Iris', revolve([(1.9,.002),(2.05,.12),(2.4,.12),(2.5,.002)], 0, -.62, 14),
 
 # ================================================================ HURJET (13.6 x 9.5 m, tek motor, cift kisilik)
 start('HURJET', 13.6, 9.5, 5, 3.7, (.50, .52, .54), 7.2)
-hull('Fuselage', [(0,.01,-.20,-.22,-.21,2,2),(.5,.16,-.06,-.36,-.2,2,2),(1.6,.38,.16,-.56,-.18,2,2),(3,.50,.32,-.68,-.12,2.1,2.2),(5,.56,.50,-.76,-.1,2.2,2.5),(6.6,.62,.86,-.82,-.08,2,2.8),(8,.74,.82,-.84,-.05,2,2.8),(10.2,.70,.70,-.74,0,2,2.4),(12.4,.50,.50,-.50,0,2,2)], cut=(2.75, 6.1, .42, .2))
+govde(kesit_yuvarlak([(0,.01,-.20,-.22,-.21,2,2),(.5,.16,-.06,-.36,-.2,2,2),(1.6,.38,.14,-.56,-.18,2,2),(3,.50,.30,-.68,-.12,2.1,2.2),(5,.56,.44,-.76,-.1,2.2,2.5),(6.6,.62,.54,-.82,-.08,2.1,2.8),(8,.70,.60,-.84,-.05,2,2.8),(10.2,.68,.62,-.74,0,2,2.4),(12.4,.50,.50,-.50,0,2,2)]), 0, 12.4, 1.9,
+      curve([(1.9,.0),(2.3,.22),(2.9,.58),(3.7,.94),(4.6,1.14),(5.3,1.19),(6.1,1.14),(7.2,.99),(8.6,.82),(10.5,.66),(12.4,.36)]), curve([(1.9,.14),(2.4,.29),(3.2,.42),(4.6,.48),(6.2,.46),(8.6,.42),(11,.36),(12.4,.26)]),
+      curve([(2.2,.20),(3.2,.33),(4.6,.44),(6.2,.60)]), 2.2, 6.15, [(3.75, .72), (5.0, .92)], n=90, kes=(.30, .62), sharp=35)
 intake('Intake', [(5.0,[(.60,-.72),(1.04,-.62),(1.10,.08),(.62,.16)]),(6.5,[(.5,-.80),(1.06,-.66),(1.14,.06),(.5,.2)]),(9,[(.3,-.80),(.9,-.62),(.98,.1),(.3,.3)]),(11.8,[(.15,-.52),(.46,-.42),(.5,.1),(.15,.3)])], rx=.3, rz=-.25)
 wings('Lex', [(.45,.20,3.4,7,.03),(.75,.2,4.3,8,.04),(1.1,.2,5.2,9,.05)])
 wings('Wing', [(.6,.2,5.1,9.9,.13),(1.1,.2,5.6,9.9,.12),(4.55,.12,8.3,9.85,.035)], cs=[('Flap',.12,.55,.26),('Ail',.58,.95,.24)])
 wings('Stab', [(.42,-.15,10.4,12.6,.07),(.6,-.17,10.6,12.75,.06),(2.35,-.35,12.2,13.4,.02)], whole=True)
 lifting('Fin', [(0,.45,8.5,12.5,.10),(0,.9,9.3,12.7,.085),(0,3.1,11.7,13.3,.03)], cs=[('Rud',.06,.86,.3)])
-gear('GearN', [(0, 2.3, -.45, -1.75)], .22, .07); gear('GearM', [(1.25, 7.7, -.55, -1.75), (-1.25, 7.7, -.55, -1.75)], .3, .1)
-detay(pitot=(.02, -.21, .55), blades=[(0, 7.4, .84, .18), (0, 5.2, -.76, .16, True)], beacon=[(8.6, -.84)], form=[(4.4, -.25, 1, .5), (10.4, .25, 1.2, .72)])
+gear('GearN', [(0, 2.3, -.45, -1.75)], .24, .08, kapak=.9); gear('GearM', [(1.05, 7.7, -.5, -1.75), (-1.05, 7.7, -.5, -1.75)], .33, .11, kapak=1.0)
+detay(pitot=(.02, -.21, .55), blades=[(0, 7.4, None, .16), (0, 5.2, -.76, .16, True)], beacon=[(8.6, -.84)], form=[(4.4, -.25, 1, .5), (10.4, .25, 1.2, .72)])
 nozzle(0, 0, 12.0, 13.4, .47, .37)
-canopy(2.6, 6.3, .42, curve([(2.6,.20),(4.4,.42),(6.3,.80)]), .74, [(3.8, .70), (5.1, .92)])
 for k, t in ((1, 'L'), (-1, 'R')): store('Rail' + t, k * 4.62, 7.9, .12, 2.9, .065); store('Pod' + t, k * 2.7, 6.9, -.42, 2.5, .11, pylon=.36)
 nav(4.5, 8.6, .16)
 
 # ================================================================ HURKUS (11.2 x 9.96 m, turboprop)
 start('HURKUS', 11.2, 9.96, 4.6, 2.9, (.55, .56, .55), 5)
-hull('Fuselage', [(.42,.27,.17,-.37,-.1,2,2),(.9,.36,.28,-.52,-.12,2.1,2.3),(1.8,.43,.40,-.68,-.14,2.2,2.6),(2.8,.48,.46,-.76,-.14,2.3,2.8),(4,.50,.52,-.80,-.12,2.3,2.8),(6.4,.46,.70,-.72,-.08,2.1,2.6),(8,.32,.50,-.46,0,2,2.2),(9.6,.17,.34,-.14,.1,2,2),(11,.05,.24,.04,.14,2,2)], cut=(2.75, 6.1, .4, .25))
+govde(kesit_yuvarlak([(.42,.27,.17,-.37,-.1,2,2),(.9,.36,.28,-.52,-.12,2.1,2.3),(1.8,.43,.38,-.68,-.14,2.2,2.6),(2.8,.48,.44,-.76,-.14,2.3,2.8),(4,.50,.48,-.80,-.12,2.3,2.8),(6.4,.46,.52,-.72,-.08,2.2,2.6),(8,.32,.44,-.46,0,2,2.2),(9.6,.17,.33,-.14,.1,2,2),(11,.05,.24,.04,.14,2,2)]), .42, 11, 2.1,
+      curve([(2.1,.24),(2.5,.44),(3.0,.80),(3.6,1.10),(4.4,1.30),(5.2,1.35),(5.9,1.24),(6.6,1.02),(7.5,.74),(8.6,.46),(11,.1)]), curve([(2.1,.18),(2.6,.32),(3.3,.42),(4.4,.455),(5.6,.44),(6.8,.35),(8,.26),(11,.04)]),
+      curve([(2.4,.40),(4.4,.46),(6.4,.56)]), 2.4, 6.3, [(3.75, .84), (5.05, 1.02)], n=90, kes=(.24, .56), yan=True, sharp=35)
 wings('Wing', [(.3,-.62,3.55,6.0,.17),(.6,-.60,3.75,5.95,.16),(4.75,-.22,4.25,5.45,.07),(4.95,-.18,4.45,5.4,.04)], cs=[('Flap',.08,.55,.26),('Ail',.58,.94,.26)])
 wings('Stab', [(.1,.30,9.1,10.7,.07),(2.1,.36,9.65,10.6,.03)], cs=[('Elev',.04,.96,.36)])
 lifting('Fin', [(0,.25,7.2,11.0,.05),(0,.62,8.7,11.1,.07),(0,2.5,10.1,11.15,.035)], cs=[('Rud',.1,.92,.36)])
-detay(blades=[(0, 7.6, .62, .18), (0, 6.6, -.68, .15, True)], beacon=[(7.1, .66), (5.6, -.76)])
+detay(blades=[(0, 7.9, None, .16), (0, 6.6, -.68, .15, True)], beacon=[(7.2, None), (5.6, -.76)])
 part('Ventral', surf([(0,-.1,8.0,10.4,.03),(0,-.62,9.2,10.2,.02)]))
-canopy(2.6, 6.35, .40, curve([(2.6,.38),(4.2,.48),(6.35,.66)]), .80, [(3.8, .86), (5.1, 1.03)], side=True)
 for k, t in ((1, 'L'), (-1, 'R')):
-    part('Exhaust' + t, tube(P(k * .36, 1.35, -.02), P(k * .60, 1.95, -.10), .10, .115, 16), 'Nozzle')
+    part('Exhaust' + t, loft([[P(k * (x + r * cos(a) * c), s + r * cos(a) * d, z + r * sin(a) * 1.15) for a in np.linspace(0, 2 * pi, 20, endpoint=False)] for x, s, z, r, c, d in ((.28,1.15,.0,.11,.3,.95),(.42,1.28,-.01,.115,.55,.8),(.53,1.48,-.03,.115,.85,.5),(.58,1.75,-.05,.115,.97,.2),(.60,1.98,-.06,.11,1,.1),(.59,1.96,-.06,.095,1,.1),(.55,1.6,-.04,.09,.9,.4))], True, True), 'Nozzle', sharp=40)
     store('Cirit' + t, k * 2.2, 3.7, -.78, 1.5, .10, pylon=.2); store('Mam' + t, k * 3.2, 3.9, -.66, 1.0, .08, pylon=.2)
 part('Chin', loft([[P(x, q, z) for x, q, z in quad([(-.16*k,-.66),(.16*k,-.66),(.2*k,-.42),(-.2*k,-.42)], s, 18)] for s, k in ((.6,.9),(.95,1.1),(1.6,.6))]))
 prop('Prop', 0, .30, -.1, 1.22, 5, .24, .16)
-gear('GearN', [(0, 1.5, -.45, -1.78)], .25, .07); gear('GearM', [(1.5, 4.75, -.52, -1.78), (-1.5, 4.75, -.52, -1.78)], .31, .09)
+gear('GearN', [(0, 1.5, -.5, -1.78)], .25, .08, kapak=.8); gear('GearM', [(1.5, 4.75, -.52, -1.78), (-1.5, 4.75, -.52, -1.78)], .32, .10, kapak=.8)
 nav(4.94, 4.7, -.18)
 
 # ================================================================ KIZILELMA (14.7 x 10 m, kanard-delta, insansiz)
@@ -367,32 +436,34 @@ gizli('Fuselage', [
     # s     ustz  omuzx omuzz  cinex cinez  altx  altz   tabx  tabz   altz
     (0,     -.11, .003, -.11,  .005, -.11,  .003, -.11,  .002, -.11,  -.11),
     (.5,    .10,  .12,  .04,   .24,  -.08,  .16,  -.20,  .07,  -.25,  -.26),
-    (1.6,   .36,  .30,  .26,   .58,  -.04,  .42,  -.36,  .20,  -.48,  -.50),
-    (3.2,   .58,  .44,  .48,   .86,  0,     .62,  -.50,  .30,  -.64,  -.66),
-    (5,     .74,  .52,  .66,   1.06, .04,   .78,  -.56,  .38,  -.72,  -.74),
+    (1.6,   .34,  .30,  .24,   .62,  -.04,  .40,  -.33,  .18,  -.46,  -.48),
+    (3.2,   .58,  .42,  .49,   .94,  0,     .56,  -.42,  .24,  -.62,  -.65),
+    (5,     .76,  .50,  .68,   1.14, .04,   .60,  -.46,  .28,  -.72,  -.75),
     (7.5,   .80,  .62,  .74,   1.25, .06,   .88,  -.60,  .45,  -.80,  -.82),
     (10,    .74,  .68,  .68,   1.22, .06,   .84,  -.54,  .42,  -.72,  -.74),
     (12.4,  .56,  .62,  .52,   1.02, .05,   .66,  -.38,  .36,  -.50,  -.52),
     (13.5,  .46,  .52,  .42,   .82,  .03,   .54,  -.28,  .30,  -.38,  -.40)])
-karin('Intake', [(4.2,.40,.52,-1.02,-.40),(5.6,.44,.58,-1.04,-.44),(7.2,.40,.56,-.80,-.40),(8.4,.30,.44,-.70,-.40)])
-wings('Canard', [(.62,.22,3.2,5.2,.05),(.9,.24,3.6,5.3,.05),(2.35,.34,5.2,5.9,.015)], whole=True)
+intake('Intake', [(4.4,[(.46,-.78),(.80,-.72),(1.17,.0),(.62,.02)]),(5.8,[(.40,-.82),(.88,-.77),(1.27,.03),(.66,.05)]),(8,[(.36,-.82),(.92,-.74),(1.27,.05),(.6,.06)]),(10.4,[(.3,-.72),(.80,-.62),(1.19,.05),(.5,.06)]),(13,[(.2,-.42),(.5,-.34),(.82,.03),(.3,.05)])], rx=.75, rz=-.5)
+wings('Canard', [(.62,.20,3.1,5.3,.05),(.95,.22,3.55,5.4,.05),(2.5,.32,5.35,6.05,.015)], whole=True)
 wings('Wing', [(.8,.05,5.9,13.1,.14),(1.4,.05,6.6,13.1,.12),(3,.02,9.0,13.0,.08),(5.0,-.03,11.9,12.95,.025)], n=20, cs=[('Flap',.1,.5,.2),('Ail',.52,.94,.2)])
-wings('Fin', [(.85,0,10.0,13.3,.08),(1.1,.62,10.3,13.4,.075),(1.95,2.4,12.6,14.1,.025)], cs=[('Rud',.1,.86,.3)])
-detay(pitot=(.02, -.11, .5), blades=[(0, 8.8, .79, .2), (0, 9.9, -.74, .17, True)], beacon=[(10.5, .74)], form=[(4.6, -.1, 1.2, .95), (11.6, .1, 1.2, 1.0)])
+wings('Fin', [(.80,0,9.7,13.4,.09),(1.1,.55,10.1,13.5,.08),(2.12,2.45,12.5,14.2,.025)], cs=[('Rud',.1,.86,.3)])
+detay(pitot=(.02, -.11, .5), blades=[(0, 8.8, None, .17), (0, 9.9, -.74, .17, True)], beacon=[(10.5, None)], form=[(4.6, -.1, 1.2, .95), (11.6, .1, 1.2, 1.0)])
 nozzle(0, .02, 13.2, 14.5, .50, .40, n=36)
-ball('Goz', 0, 2.5, -.62, .17)
+ball('Goz', 0, 2.5, -.60, .13)
 part('EoDas', merge([revolve([(s - .12, .002), (s - .07, .05), (s + .07, .05), (s + .12, .002)], x, z, 12) for s, x, z in ((2.2, .5, -.02), (2.2, -.5, -.02), (6.0, 0, .76))]), 'Seeker')
 doors('Door', .42, 7.6, 9.6, -.81); store('Gok', .18, 7.8, -.70, 1.7, .08); store('Gok2', -.18, 7.8, -.70, 1.7, .08)
-gear('GearN', [(0, 3.5, -.6, -1.95)], .26, .08, kapak=.9); gear('GearM', [(1.35, 9.2, -.45, -1.95), (-1.35, 9.2, -.45, -1.95)], .34, .11, kapak=1.1)
+gear('GearN', [(0, 3.5, -.55, -1.95)], .26, .09, kapak=1.0); gear('GearM', [(1.0, 9.4, -.55, -1.95), (-1.0, 9.4, -.55, -1.95)], .36, .12, kapak=1.15)
 nav(4.98, 12.3, -.04)
 
 # ================================================================ AKINCI (12.2 x 20 m, marti kanat, cift turboprop)
 start('AKINCI', 12.2, 20, 5, 3.7, (.56, .58, .60), 5)
-hull('Fuselage', [(0,.01,-.02,-.04,-.03,2,2),(.25,.36,.28,-.36,-.04,2,2),(.8,.60,.62,-.62,-.04,2.1,2.2),(1.7,.72,.86,-.78,0,2.1,2.5),(3,.74,.84,-.84,0,2.1,2.8),(5.5,.72,.74,-.82,0,2.2,2.8),(7.5,.58,.62,-.60,.04,2.1,2.4),(9.6,.36,.46,-.22,.14,2,2),(11.6,.14,.36,.10,.23,2,2)])
+hull('Fuselage', [(0,.01,-.10,-.12,-.11,2,2),(.25,.33,.18,-.40,-.10,2,2),(.8,.55,.50,-.62,-.06,2,2.2),(1.7,.70,.88,-.78,0,1.9,2.5),(2.5,.74,1.02,-.83,0,1.9,2.8),(3.4,.74,.96,-.84,0,2,2.8),(4.6,.73,.80,-.83,0,2.2,2.8),(5.8,.70,.72,-.80,0,2.2,2.8),(7.5,.54,.58,-.56,.06,2.1,2.4),(9.4,.32,.45,-.18,.16,2,2),(11,.20,.38,.02,.22,2,2),(11.9,.08,.32,.16,.24,2,2)])
 wings('Wing', [(.45,.42,3.9,5.75,.16),(1.1,.62,4.0,5.65,.15),(2.3,1.06,4.1,5.5,.14),(3.0,1.16,4.12,5.45,.13),(6,1.22,4.3,5.3,.09),(9.7,1.28,4.5,5.1,.045),(10,1.46,4.75,5.15,.02)], cs=[('Flap',.1,.48,.25),('Ail',.6,.93,.25)])
-wings('Tail', [(.16,.28,9.7,11.5,.08),(.4,.5,9.85,11.55,.075),(2.15,2.6,11.1,12.1,.03)], cs=[('Elev',.08,.92,.32)])
-gear('GearN', [(0, 1.6, -.7, -1.9)], .22, .07); gear('GearM', [(2.45, 4.1, .66, -1.9), (-2.45, 4.1, .66, -1.9)], .3, .1)
-detay(pitot=(.02, -.03, .45), blades=[(0, 6.6, .7, .2), (0, 4.4, -.84, .2, True), (0, 7.2, -.6, .16, True)], beacon=[(8.2, .6), (5.2, -.82)])
+wings('Tail', [(.12,.24,10.0,11.6,.075),(.35,.24,10.12,11.62,.07),(2.75,.30,11.05,11.95,.03),(2.85,.31,11.2,11.95,.015)], cs=[('Elev',.10,.93,.34)])
+lifting('Fin', [(0,.30,8.6,11.75,.05),(0,.56,9.75,11.8,.085),(0,2.95,11.05,12.05,.045),(0,3.05,11.2,12.05,.02)], cs=[('Rud',.12,.93,.36)])
+part('FinCubuk', merge([tube(P(0, 10.75, 2.86), P(0, 11.2, 2.86), .012, .03, 8), tube(P(-.32, 12.0, 3.03), P(.32, 12.0, 3.03), .012, n=8), tube(P(0, 11.5, 3.0), P(0, 11.5, 3.3), .012, n=8)]), 'White')
+gear('GearN', [(0, 1.6, -.7, -1.9)], .24, .08, kapak=.8); gear('GearM', [(2.45, 4.1, .66, -1.9), (-2.45, 4.1, .66, -1.9)], .36, .12)
+detay(pitot=(.02, -.03, .45), blades=[(0, 6.6, None, .18), (0, 4.4, -.84, .2, True), (0, 7.2, -.6, .16, True)], beacon=[(8.2, None), (5.2, -.82)])
 for k, t in ((1, 'L'), (-1, 'R')):
     x = k * 2.45
     part('Nac' + t, loft([[(a[0] + x, a[1], a[2]) for a in sect(s, w, 1.02 + h, 1.02 - d, 1.02, 2.1, 2.3, 28)] for s, w, h, d in ((2.35,.20,.20,.2),(2.6,.28,.28,.30),(3.3,.34,.32,.40),(4.4,.33,.26,.36),(5.6,.20,.12,.22),(6.5,.04,.04,.04))]))
@@ -401,13 +472,12 @@ for k, t in ((1, 'L'), (-1, 'R')):
     prop('Prop' + t, x, 2.25, 1.02, 1.15, 5, .2, .15)
     for j, (dx, L, r) in enumerate(((3.7, 2.3, .14), (4.9, 1.6, .10), (6.0, 1.0, .08))): store('Yuk%d%s' % (j, t), k * dx, 4.1, .74 - r, L, r, pylon=.36)
 ball('Goz', 0, 2.1, -1.02, .24)
-part('Sat', loft([sect(s, w, .80 + h, .7, .75, 2, 2, 24) for s, w, h in ((1.0,.05,.02),(1.4,.36,.14),(2.2,.46,.24),(3.0,.36,.14),(3.5,.05,0))]), 'White')
 nav(9.98, 4.9, 1.44)
 
 # ================================================================ TB2 (6.5 x 12 m, cift kuyruk kirisi, itici pervane)
 start('TB2', 6.5, 12, 2.6, 1.6, (.62, .64, .65), 2.9)
-hull('Fuselage', [(0,.01,-.06,-.08,-.07,2,2),(.15,.17,.08,-.20,-.06,2,2),(.6,.29,.24,-.32,-.04,2.1,2.3),(1.4,.36,.34,-.38,0,2.1,2.6),(2.6,.38,.36,-.38,0,2.2,2.6),(3.4,.30,.32,-.28,.04,2.1,2.3),(4.0,.17,.20,-.12,.05,2,2)])
-wings('Wing', [(.25,.14,2.15,3.15,.10),(.6,.16,2.2,3.12,.085),(1.2,.17,2.25,3.1,.08),(5.8,.28,2.5,2.98,.035),(6,.36,2.66,3.0,.015)], cs=[('Flap',.05,.5,.25),('Ail',.52,.9,.25)])
+hull('Fuselage', [(0,.01,-.07,-.09,-.08,2,2),(.15,.15,.02,-.19,-.08,1.9,2),(.6,.31,.18,-.30,-.05,1.8,2.1),(1.4,.43,.34,-.37,-.01,1.75,2.3),(2.2,.46,.39,-.39,.01,1.75,2.5),(3.0,.38,.37,-.33,.03,1.85,2.3),(3.6,.27,.29,-.23,.04,2,2.2),(4.02,.17,.20,-.12,.05,2,2)])
+wings('Wing', [(.22,.14,1.85,3.22,.12),(.48,.155,2.08,3.14,.095),(.7,.16,2.2,3.12,.085),(1.3,.17,2.25,3.1,.08),(5.8,.28,2.5,2.98,.035),(6,.36,2.66,3.0,.015)], cs=[('Flap',.09,.5,.25),('Ail',.52,.9,.25)])
 for k, t in ((1, 'L'), (-1, 'R')): part('Boom' + t, revolve([(2.5,.002),(2.7,.05),(3.1,.065),(5.6,.045),(6.4,.03),(6.45,.002)], k * 1.25, .15, 14))
 wings('Tail', [(1.25,.15,5.65,6.35,.035),(.6,.66,5.75,6.35,.032),(.0,1.13,5.85,6.35,.03)], cs=[('Elev',.04,.96,.36)])
 detay(beacon=[(3.0, -.38)], blades=[(0, 1.4, -.37, .12, True)])
@@ -415,7 +485,7 @@ prop('Prop', 0, 4.12, .05, .82, 2, .11, .16, push=True)
 ball('Goz', 0, .95, -.46, .15)
 for k, t in ((1, 'L'), (-1, 'R')):
     for j, dx in enumerate((1.85, 2.6)): store('Mam%d%s' % (j, t), k * dx, 2.05, -.02, 1.0, .08, pylon=.12)
-gear('GearN', [(0, .62, -.3, -.98)], .13, .05); gear('GearM', [(.55, 2.95, -.2, -.98), (-.55, 2.95, -.2, -.98)], .15, .05)
+gear('GearN', [(0, .62, -.28, -.98)], .13, .05); gear('GearM', [(.62, 2.75, -.25, -.98), (-.62, 2.75, -.25, -.98)], .16, .055, ic=.45)
 part('Antenna', merge([tube(P(0, 1.9, .34), P(0, 2.1, .72), .018, .01, 8), tube(P(.12, 2.5, .34), P(.12, 2.5, .6), .03, .03, 8)]), 'White')
 part('Pitot', tube(P(0, -.35, -.06), P(0, .05, -.07), .012, .016, 8), 'Chrome')
 nav(5.98, 2.75, .36)
@@ -432,36 +502,39 @@ Bs = lambda a: math.exp(-(a / .95) ** 2.6); bu = lambda u: sm(.10, .34, u) * (1 
 Bk = lambda a: math.exp(-(a / .85) ** 2.4); bk = lambda u: sm(.22, .38, u) * (1 - sm(.62, .82, u))
 def zup(x, s):
     a = abs(x); l, t = lex(a), tex(a); u = min(max((s - l) / (t - l), 0), 1)
-    return hu(a) * th(u) + .52 * Bs(a) * bu(u)
+    return hu(a) * th(u) + .30 * Bs(a) * bu(u)
 R = []
 for x in np.linspace(-6.25, 6.25, 125):
     a = abs(x); l, t = lex(a), tex(a)
     uu = (1 - np.cos(np.linspace(0, pi, 36))) / 2
-    up = [P(x, l + (t - l) * q, hu(a) * th(q) + .52 * Bs(a) * bu(q)) for q in uu]
+    up = [P(x, l + (t - l) * q, hu(a) * th(q) + .30 * Bs(a) * bu(q)) for q in uu]
     dn = [P(x, l + (t - l) * q, -(hd(a) * th(q) + .14 * Bk(a) * bk(q))) for q in uu[-2:0:-1]]
     R.append(up + dn)
 part('Fuselage', loft(R), sharp=50)
-# sirt hava girisi: alcak, genis, agzi egik; arkasi govdeye karisir
-def agiz(s, k=1.):
-    f = max(0, 1 - (s - 1.85) / 1.25); h = .24 * f ** 1.4 + .004; z0 = zup(0, s) - .07
-    q = quad([(-.46, z0), (.46, z0), (.30 + .06 * f, z0 + .07 + h), (-.30 - .06 * f, z0 + .07 + h)], s, k=k)
-    return [P(x, y - .22 * (z - z0) * f, z) for x, y, z in q]
-part('Intake', loft([agiz(1.85, .9)] + [agiz(s) for s in np.linspace(1.88, 3.1, 24)], cap0=False), sharp=50)
-o = part('IntakeDuct', loft([agiz(s, .9 - .35 * (s - 1.85) / 1.4) for s in np.linspace(1.85, 3.25, 8)], cap0=False), 'Dark'); o.data.flip_normals()
-# yassi egzoz yarigi, firar kenarinin hemen onunde, ustten bakinca saklanir
-part('Egzoz', loft([[P(x, s, zup(x, s) + .008) for x in np.linspace(-.44, .44, 12)] for s in np.linspace(5.95, 6.6, 6)], False, False, closed=False), 'NozzleIn')
+# sirttaki motor kaportasi: onde tirtikli hava girisi, arkada yuvarlak lule (prototipteki gibi)
+kw = curve([(1.7,.50),(2.6,.66),(3.8,.68),(5,.52),(6.1,.33)]); kt = curve([(1.7,.80),(2.5,.92),(3.4,.94),(4.6,.80),(6.1,.52)])
+def kap(s, k=1., dis=True):
+    w, zt = kw(s) * k, kt(s) - (1 - k) * .25; f = max(0, 1 - (s - 1.7) / .9); R = []
+    for a in np.linspace(0, pi, 41):
+        x = w * math.copysign(abs(cos(a)) ** .8, cos(a)); z0 = zup(x, s) - .05; z = z0 + (zt - z0) * abs(sin(a)) ** .62
+        dr = abs(((abs(x) / w * 2 + .5) % 1) - .5) * 2   # testere disi agiz
+        R.append(P(x, s - f * .26 * dr + f * .18 * (abs(x) / w) ** 2, z))
+    return R
+part('Intake', loft([kap(1.7, .95)] + [kap(s) for s in np.linspace(1.72, 6.1, 44)], cap0=False, cap1=True), sharp=45)
+o = part('IntakeDuct', loft([kap(s, .95 - .12 * (s - 1.7)) for s in np.linspace(1.7, 3.2, 10)], cap0=False), 'Dark'); o.data.flip_normals()
+nozzle(0, .27, 5.7, 6.75, .27, .215, n=32)
 part('EoDas', merge([revolve([(s - .1, .002), (s - .06, .04), (s + .06, .04), (s + .1, .002)], x, z, 12) for s, x, z in ((1.0, 0, -.3), (4.4, .9, zup(.9, 4.4)))]), 'Seeker')
 doors('Door', .45, 2.5, 4.4, -.425); store('Bomb', 0, 2.6, -.33, 1.6, .10)
 for k, t in ((1, 'L'), (-1, 'R')):
     hinged('Elev' + t, [(surf([(k * x, .0, tex(x) - .55, tex(x) + .015, .03) for x in np.linspace(3.0, 5.9, 7)], 6), None)], P(k * 3.0, tex(3.0) - .55, 0), P(k * 5.9, tex(5.9) - .55, 0))
-gear('GearN', [(0, 1.9, -.3, -1.3)], .16, .06); gear('GearM', [(1.25, 4.7, -.2, -1.3), (-1.25, 4.7, -.2, -1.3)], .2, .07)
-detay(blades=[(0, 5.2, zup(0, 5.2) - .01, .14), (0, 3.2, -.44, .13, True)], beacon=[(5.6, zup(0, 5.6))])
+gear('GearN', [(0, 1.9, -.25, -1.3)], .18, .07, kapak=.7); gear('GearM', [(1.25, 4.5, -.1, -1.3), (-1.25, 4.5, -.1, -1.3)], .24, .08, kapak=.8)
+detay(blades=[(0, 4.6, kt(4.65) - .02, .12), (0, 3.2, -.44, .13, True)], beacon=[(4.2, kt(4.2) + .01)])
 ball('Goz', 0, 1.15, -.36, .15)
 nav(6.2, 5.8, 0)
 
 # ================================================================ AKSUNGUR (12.5 x 24 m, cift kiris, cift dizel)
 start('AKSUNGUR', 12.5, 24, 4.6, 3, (.60, .61, .61), 5.4)
-hull('Fuselage', [(0,.01,-.08,-.1,-.09,2,2),(.3,.32,.20,-.36,-.08,2,2),(1,.50,.48,-.56,-.04,2.1,2.2),(2.2,.58,.62,-.66,0,2.1,2.4),(4,.56,.64,-.66,0,2.2,2.6),(6,.48,.62,-.50,.06,2.1,2.4),(7.6,.26,.50,-.04,.22,2,2),(8.5,.05,.40,.26,.33,2,2)])
+hull('Fuselage', [(0,.01,-.16,-.18,-.17,2,2),(.3,.32,.14,-.44,-.14,2,2),(1,.52,.56,-.62,-.08,2,2.2),(1.9,.61,.88,-.68,-.02,1.9,2.4),(2.8,.62,.93,-.69,0,1.9,2.6),(4,.57,.72,-.66,0,2.1,2.6),(6,.46,.60,-.46,.08,2.1,2.4),(7.6,.25,.48,-.02,.22,2,2),(8.5,.05,.40,.26,.33,2,2)])
 wings('Wing', [(0,.655,4.3,5.75,.13),(2.6,.72,4.35,5.7,.125),(8,.88,4.5,5.4,.08),(11.7,.99,4.65,5.2,.04),(12,1.12,4.85,5.22,.02)], cs=[('Flap',.06,.5,.22),('Ail',.55,.93,.22)])
 for k, t in ((1, 'L'), (-1, 'R')):
     x = k * 2.75
@@ -472,9 +545,9 @@ for k, t in ((1, 'L'), (-1, 'R')):
     for j, dx in enumerate((3.7, 4.8, 5.9)): store('Mam%d%s' % (j, t), k * dx, 4.35, .28, 1.3, .10, pylon=.36)
     store('Sono' + t, k * 1.5, 4.3, .18, 1.9, .2, False, 'Store', pylon=.34)
 lifting('Stab', [(-2.75,2.35,11.5,12.4,.05),(0,2.35,11.5,12.4,.05),(2.75,2.35,11.5,12.4,.05)], cs=[('Elev',.03,.97,.36)])
-gear('GearN', [(0, 1.3, -.6, -1.8)], .22, .07); gear('GearM', [(2.75, 4.4, .2, -1.8), (-2.75, 4.4, .2, -1.8)], .3, .1)
-detay(pitot=(.02, -.09, .4), blades=[(0, 5.6, .6, .22), (0, 3.4, -.66, .2, True)], beacon=[(6.6, .52), (4.6, -.64)])
-ball('Goz', 0, 1.25, -.82, .23)
+gear('GearN', [(0, 1.75, -.6, -1.8)], .24, .08, kapak=.8); gear('GearM', [(2.75, 4.4, .2, -1.8), (-2.75, 4.4, .2, -1.8)], .36, .12)
+detay(pitot=(.02, -.09, .4), blades=[(0, 6.0, None, .2), (0, 3.4, -.66, .2, True)], beacon=[(6.9, None), (4.6, -.64)])
+ball('Goz', 0, .95, -.82, .23)
 nav(11.98, 5.0, 1.1)
 
 # ================================================================ TCG ANADOLU (sadelestirilmis): pruva -Y, guverte z=0
