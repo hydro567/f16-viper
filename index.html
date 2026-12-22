@@ -1,59 +1,59 @@
 <!DOCTYPE html>
 <html lang="tr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>F-16 Viper</title><meta name="description" content="F-16 Savaşan Şahin: pistten hangara, kaydırarak keşfedilen 3D tanıtım."><meta name="theme-color" content="#0b0b0d">
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%230b0b0d'/%3E%3Cpath fill='%23efe3c8' d='M16 2l2 9 10 8v3l-9-1-.6 4 4.6 3v1.5l-7-1-7 1V28l4.6-3-.6-4-9 1v-3l10-8z'/%3E%3C/svg%3E">
+<title>F-16 Viper</title><meta name="description" content="F-16 Savaşan Şahin: pistten hangara, kaydırarak keşfedilen 3D tanıtım."><meta name="theme-color" content="#ffffff">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='16' fill='%23e30a17'/%3E%3Ccircle cx='16' cy='16' r='10.7' fill='%23fff'/%3E%3Ccircle cx='16' cy='16' r='5.4' fill='%23e30a17'/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..800&family=Saira+Stencil+One&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@500;700&display=swap" media="print" onload="this.media='all'">
-<link rel="stylesheet" href="style.css?v=e22b0001">
-<link rel="modulepreload" href="app.js?v=e22b0001"><link rel="preload" href="assets/f16.glb" as="fetch" crossorigin></head>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Sofia+Sans+Extra+Condensed:wght@700;800&family=Sofia+Sans:wght@400;600;700&family=JetBrains+Mono:wght@700&display=swap" media="print" onload="this.media='all'">
+<link rel="stylesheet" href="style.css?v=e23c0001">
+<link rel="modulepreload" href="app.js?v=e23c0001"><link rel="preload" href="assets/f16.glb" as="fetch" crossorigin></head>
 <body>
 <canvas id="c" aria-hidden="true"></canvas>
-<div id="load"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M16 2l2 9 10 8v3l-9-1-.6 4 4.6 3v1.5l-7-1-7 1V28l4.6-3-.6-4-9 1v-3l10-8z"/></svg><i><b id="bar"></b></i></div>
-<header><a id="logo" href="#"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M16 2l2 9 10 8v3l-9-1-.6 4 4.6 3v1.5l-7-1-7 1V28l4.6-3-.6-4-9 1v-3l10-8z"/></svg><span id="logoAd">HANGAR</span></a></header>
+<div id="load"><svg viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="15.5" fill="#e30a17"/><circle cx="16" cy="16" r="10.5" fill="#fff"/><circle cx="16" cy="16" r="5.5" fill="#e30a17"/></svg><i><b id="bar"></b></i></div>
+<header><a id="logo" href="#"><svg viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="15.5" fill="#e30a17"/><circle cx="16" cy="16" r="10.5" fill="#fff"/><circle cx="16" cy="16" r="5.5" fill="#e30a17"/></svg><span id="logoAd">Hangar</span></a></header>
 <div id="tools"><button class="goOyun" type="button">Oyun</button><button id="mode" type="button" title="Kısayol: V">Görüş: <span>Normal</span></button><button class="goSec" type="button">Uçak seç</button><button class="goFly" type="button">Sen uçur</button></div>
 <nav id="nav" aria-label="Bölümler"></nav>
 <button id="foot" type="button"><i></i><span id="next">Aşağı kaydır</span></button>
 <main>
-<section id="hero"><p class="mono"><span lang="en">General Dynamics</span> · Savaşan Şahin</p><h1>F-16 VIPER</h1><p>Tek motorlu, çok görevli savaş uçağı</p></section>
+<section id="hero"><h1>F-16</h1><p>Savaşan Şahin, tek motorlu ve çok görevli savaş uçağı</p></section>
 
-<section id="card" class="pan"><p class="mono">01 — Tasarım ve biçim</p><h2>Küçük gövde. Dokuz g.</h2>
+<section id="card" class="pan"><h2>9 g’ye dayanan küçük bir gövde</h2>
 <p>F-16, fly-by-wire ile seri üretime giren ilk savaş uçağıdır. Gövdesi bilerek kararsız tasarlandı: uçağı havada dengede bilgisayar tutar, pilot sadece nereye gideceğini söyler. Resmi ilk uçuşunu 2 Şubat 1974’te yaptı.</p>
 <dl class="nums"><div><dd>9,96 m</dd><dt>Kanat açıklığı</dt></div><div><dd>Mach 2</dd><dt>Azami hız</dt></div><div><dd>4.600+</dd><dt>Üretilen uçak</dt></div></dl></section>
 
-<section id="arms" class="pan"><p class="mono">02 — 9 harici istasyon · 7.700 kg’a kadar</p><h2>F-16 mühimmat seçenekleri</h2><div class="tabs line" id="armTabs"></div><div id="armBody"></div></section>
+<section id="arms" class="pan"><h2>F-16’nın taşıdığı silahlar</h2><p>Kanat ve gövde altındaki 9 askı noktasında toplam 7.700 kg’a kadar yük.</p><div class="tabs" id="armTabs"></div><div id="armBody"></div></section>
 
-<section id="crew" class="pan"><p class="mono">03 — Görev ve mürettebat</p><h2>Görevi ve pilotu</h2>
-<article><h3><b>01</b>Neden yapıldı?</h3><p>1970’lerde ABD Hava Kuvvetleri, pahalı ve ağır <span style="white-space:nowrap">F-15’i</span> tamamlayacak hafif bir uçak arıyordu. Hafif Savaş Uçağı programını YF-16 kazandı: ucuz, çevik ve çok sayıda üretilebilir.</p></article>
-<article><h3><b>02</b>Ne zaman göreve çıkar?</h3><p>Hava devriyesi, önleme, yakın hava desteği ve hassas taarruz. Aynı uçak sabah önleme nöbeti tutup akşam yer hedefi görevine çıkabilir; değişen sadece kanat altındaki yüktür.</p></article>
-<article><h3><b>03</b>Kim uçurur?</h3><p>Tek pilot. Radar, silah ve haberleşme düğmelerinin çoğu gaz kolu ile yan kumanda kolunun üzerindedir; pilot elini kumandadan çekmeden savaşır. Çift kişilik D modeli eğitim ve bazı özel görevlerde kullanılır.</p></article></section>
+<section id="crew" class="pan"><h2>Görevi ve pilotu</h2>
+<article><h3>Neden yapıldı?</h3><p>1970’lerde ABD Hava Kuvvetleri, pahalı ve ağır <span style="white-space:nowrap">F-15’i</span> tamamlayacak hafif bir uçak arıyordu. Hafif Savaş Uçağı programını YF-16 kazandı: ucuz, çevik ve çok sayıda üretilebilir.</p></article>
+<article><h3>Ne zaman göreve çıkar?</h3><p>Hava devriyesi, önleme, yakın hava desteği ve hassas taarruz. Aynı uçak sabah önleme nöbeti tutup akşam yer hedefi görevine çıkabilir; değişen sadece kanat altındaki yüktür.</p></article>
+<article><h3>Kim uçurur?</h3><p>Tek pilot. Radar, silah ve haberleşme düğmelerinin çoğu gaz kolu ile yan kumanda kolunun üzerindedir; pilot elini kumandadan çekmeden savaşır. Çift kişilik D modeli eğitim ve bazı özel görevlerde kullanılır.</p></article></section>
 
-<section id="load2" class="pan"><div><p class="mono">Yükünü seç</p><div class="tabs chips" id="loadBtns"></div></div>
+<section id="load2" class="pan"><div><h3>Yükünü seç</h3><div class="tabs" id="loadBtns"></div></div>
 <div>
 <dl class="nums"><div><dt>Kalkış ağırlığı</dt><dd id="loadKg"></dd></div><div><dt>İtki / ağırlık</dt><dd id="loadTw"></dd></div></dl><div id="loadMeter"><i id="loadBar"></i></div><p id="loadTip"></p></div></section>
 
 <div id="spots"></div>
-<section id="eng" class="pan"><p class="mono">04 — Mühendislik</p><div class="tabs chips" id="engTabs"></div><div id="engBody"></div></section>
+<section id="eng" class="pan"><div class="tabs" id="engTabs"></div><div id="engBody"></div></section>
 
-<section id="specs" class="pan"><p class="mono">05 — Özellikler ve miras</p><h2>Rakamlarla F-16C Block 50</h2><div class="cols"><dl>
+<section id="specs" class="pan"><h2>F-16C Block 50</h2><div class="cols"><dl>
 <div><dt>Üretici</dt><dd>General Dynamics / Lockheed Martin</dd></div><div><dt>İlk uçuş / Hizmete giriş</dt><dd>1974 / 1978</dd></div>
 <div><dt>Mürettebat</dt><dd>1 pilot</dd></div><div><dt>Kanat açıklığı</dt><dd>9,96 m</dd></div>
 <div><dt>Uzunluk / Yükseklik</dt><dd>15,06 m / 4,88 m</dd></div><div><dt>Boş / Azami kalkış ağırlığı</dt><dd>8.570 kg / 19.180 kg</dd></div>
 <div><dt>Motor</dt><dd>1 × F110-GE-129 (131 kN)</dd></div><div><dt>Azami hız</dt><dd>Mach 2 (irtifada)</dd></div>
 <div><dt>Servis tavanı</dt><dd>15.240 m</dd></div><div><dt>İntikal menzili</dt><dd>≈ 4.200 km</dd></div></dl>
-<div class="facts"><article><h3><b>1987</b>Ankara’da üretildi</h3><p>Türk F-16’larının büyük bölümü TUSAŞ’ın Ankara tesislerinde monte edildi. Türkiye toplamda 270 uçak teslim aldı.</p></article>
-<article><h3><b>6 DAKİKA</b>Planlanmamış ilk uçuş</h3><p>20 Ocak 1974’teki hızlı taksi testinde uçak kontrolden çıkmaya başlayınca pilot Phil Oestricher kalkmayı seçti ve altı dakika sonra güvenle indi.</p></article>
-<article><h3><b>25+ ÜLKE</b>Hâlâ üretimde</h3><p>İlk uçuşundan elli yıl sonra yeni Block 70 uçakları üretim hattından çıkmaya devam ediyor.</p></article></div></div></section>
+<div class="facts"><article><h3>1987’den beri Ankara’da</h3><p>Türk F-16’larının büyük bölümü TUSAŞ’ın Ankara tesislerinde monte edildi. Türkiye toplamda 270 uçak teslim aldı.</p></article>
+<article><h3>Plansız ilk uçuş 6 dakika sürdü</h3><p>20 Ocak 1974’teki hızlı taksi testinde uçak kontrolden çıkmaya başlayınca pilot Phil Oestricher kalkmayı seçti ve altı dakika sonra güvenle indi.</p></article>
+<article><h3>25’ten fazla ülke, hâlâ üretimde</h3><p>İlk uçuşundan elli yıl sonra yeni Block 70 uçakları üretim hattından çıkmaya devam ediyor.</p></article></div></div></section>
 
-<section id="tkGor" class="pan"><p class="mono">01 — Görev uçuşu</p><p id="tkSah"></p><p id="tkHud"></p></section>
+<section id="tkGor" class="pan"><p id="tkSah"></p><p id="tkHud"></p></section>
 <div id="tkSpots"></div>
-<section id="tkEng" class="pan"><p class="mono">03 — Mühendislik</p><div class="tabs chips" id="tkEngTabs"></div><div id="tkEngBody"></div></section>
-<section id="tkSpecs" class="pan"><p class="mono">04 — Özellikler</p><h2 id="tkSpH"></h2><dl id="tkSpDl"></dl><p class="not">Değerler açık kaynaklardan derlendi; ≈ işaretliler yaklaşık. Model sadeleştirilmiş bir temsildir.</p></section>
+<section id="tkEng" class="pan"><div class="tabs" id="tkEngTabs"></div><div id="tkEngBody"></div></section>
+<section id="tkSpecs" class="pan"><h2 id="tkSpH"></h2><dl id="tkSpDl"></dl><p class="not">Değerler açık kaynaklardan, ≈ işaretliler yaklaşık. Model sadeleştirilmiştir.</p></section>
 <div id="hedef" aria-hidden="true"><i></i></div>
 
-<section id="turn" class="pan"><h2>Sıra sende.</h2><p>Gün batımında dar bir vadi ve 14 kapı. Tonoz ve takla serbest.</p><div class="btns"><button class="goFly big" type="button">F-16’yı uçur</button><button class="goSec" type="button">Başka uçak seç</button><button class="goOyun" type="button">Görev oyunu</button><button class="goTop" type="button">Baştan izle</button></div></section>
+<section id="turn" class="pan"><h2>F-16’yı kendin uçur</h2><p>Gün batımında dar bir vadi ve 14 kapı. Tonoz ve takla atabilirsin.</p><div class="btns"><button class="goFly big" type="button">Uçuşa başla</button><button class="goSec" type="button">Başka uçak seç</button><button class="goOyun" type="button">Görev oyunu</button><button class="goTop" type="button">Baştan izle</button></div></section>
 </main>
-<section id="secim"><p class="mono">Hangar · <span id="seNo"></span></p><h1 id="seAd"></h1><p class="kick" id="seKick"></p><dl class="nums" id="seNums"></dl><div class="btns"><button class="big" id="seGo" type="button"></button><button id="seFly" type="button">Hemen uç</button></div><p id="seWait" class="mono"></p><div id="seList" class="chips"></div><button id="seL" class="ok" type="button" aria-label="Önceki uçak"><i></i></button><button id="seR" class="ok" type="button" aria-label="Sonraki uçak"><i></i></button></section>
+<section id="secim"><button id="seL" class="ok" type="button" aria-label="Önceki uçak"><i></i></button><button id="seR" class="ok" type="button" aria-label="Sonraki uçak"><i></i></button><p id="seWait"></p><div id="seList"></div><div id="seKart"><div><h1 id="seAd"></h1><p id="seKick"></p></div><dl class="nums" id="seNums"></dl><div class="btns"><button class="big" id="seGo" type="button"></button><button id="seFly" type="button">Hemen uç</button></div></div></section>
 <div id="fly"><canvas id="hud"></canvas><p id="flyStat"></p><p id="flyUyari"></p><b id="flyNum"></b>
 <div id="flyBar"><button id="flyView" type="button">Kamera<span class="pc"> (C)</span></button><button id="flyExit" type="button">Çık<span class="pc"> (Esc)</span></button></div><button id="flyAb" type="button">Art yakıcı</button><div id="flyFig"><button id="flyRoll" type="button">Tonoz<span class="pc"> (R)</span></button><button id="flyLoop" type="button">Takla<span class="pc"> (T)</span></button></div>
-<div id="flyMsg" hidden><h2></h2><p class="say"></p><ul class="pc"><li><b>Fare</b> veya <b>ok tuşları</b> yön</li><li><b>Shift</b> art yakıcı</li><li><b>Q / E</b> dümen, <b>tekerlek</b> gaz</li><li><b>R</b> tonoz, <b>T</b> takla</li><li><b>C</b> kokpit, <b>V</b> görüş modu</li></ul><ul class="tel"><li><b>Parmağını sürükle</b> yön</li><li><b>Art yakıcı</b> basılı tut, <b>Tonoz</b> ve <b>Takla</b> düğmeleri figür yapar</li><li>Telefonu <b>yan çevir</b>, kokpit tam görünür</li></ul><div id="flyPick" class="chips"></div><button id="flyGo" class="big" type="button"></button><p id="flyBest"></p></div></div><div id="track"></div>
-<script type="module" src="app.js?v=e22b0001"></script></body></html>
+<div id="flyMsg" hidden><h2></h2><p class="say"></p><ul class="pc"><li><b>Fare</b> veya <b>ok tuşları</b> yön</li><li><b>Shift</b> art yakıcı</li><li><b>Q / E</b> dümen, <b>tekerlek</b> gaz</li><li><b>R</b> tonoz, <b>T</b> takla</li><li><b>C</b> kokpit, <b>V</b> görüş modu</li></ul><ul class="tel"><li><b>Parmağını sürükle</b> yön</li><li><b>Art yakıcı</b> basılı tut, <b>Tonoz</b> ve <b>Takla</b> düğmeleri figür yapar</li><li>Telefonu <b>yan çevir</b>, kokpit tam görünür</li></ul><div id="flyPick"></div><button id="flyGo" class="big" type="button"></button><p id="flyBest"></p></div></div><div id="track"></div>
+<script type="module" src="app.js?v=e23c0001"></script></body></html>

@@ -1,5 +1,5 @@
 // Blender'dan çıkan F-16 modelini yükler, gövde kaplamasını (panel çizgileri, boya, işaretler) canvas'ta çizer.
-import {ac} from './kucuk.js';
+import {ac} from './kucuk.js';import {golgele} from './yuzey.js';
 import * as THREE from 'three';
 import {GLTFLoader} from '../vendor/examples/jsm/loaders/GLTFLoader.js';
 import {rng} from './util.js';
@@ -17,10 +17,10 @@ export function roundel(g,[x,y],r){for(const[k,c]of[[1,'#b3182b'],[.68,'#e9e6e0'
 
 function paint(g,bump,sk){
   const R=rng(16),poly=(m,pts)=>{g.beginPath();pts.forEach((p,i)=>g[i?'lineTo':'moveTo'](...m(...p)));g.closePath()};
-  const line=(m,pts,w=2.2,a=.55)=>{g.strokeStyle=bump?`rgba(0,0,0,${Math.min(1,a*1.6)})`:`rgba(18,22,26,${a})`;g.lineWidth=bump?w*1.5:w;g.beginPath();pts.forEach((p,i)=>g[i?'lineTo':'moveTo'](...m(...p)));g.stroke();
+  const line=(m,pts,w=2.2,a=.55)=>{g.strokeStyle=bump?`rgba(0,0,0,${Math.min(1,a*1.6)})`:`rgba(18,22,26,${a})`;w*=.6;a*=.8;g.lineWidth=bump?w*1.5:w;g.beginPath();pts.forEach((p,i)=>g[i?'lineTo':'moveTo'](...m(...p)));g.stroke();
     // perçinler
     g.fillStyle=bump?'rgba(255,255,255,.5)':'rgba(20,24,28,.30)';
-    for(let i=1;i<pts.length;i++){const a0=m(...pts[i-1]),b0=m(...pts[i]),dx=b0[0]-a0[0],dy=b0[1]-a0[1],L=Math.hypot(dx,dy);if(L<60)continue;for(let d=8;d<L;d+=13){const x=a0[0]+dx*d/L-dy/L*7,y=a0[1]+dy*d/L+dx/L*7;g.fillRect(x-1,y-1,2.2,2.2)}}};
+    for(let i=1;i<pts.length;i++){const a0=m(...pts[i-1]),b0=m(...pts[i]),dx=b0[0]-a0[0],dy=b0[1]-a0[1],L=Math.hypot(dx,dy);if(L<60)continue;for(let d=8;d<L;d+=13){const x=a0[0]+dx*d/L-dy/L*7,y=a0[1]+dy*d/L+dx/L*7;g.fillRect(x-.7,y-.7,1.5,1.5)}}};
   const rect=(m,a0,b0,a1,b1,w,al)=>line(m,[[a0,b0],[a1,b0],[a1,b1],[a0,b1],[a0,b0]],w,al);
   const all=[top,bot],sides=[left,right],both=f=>{f(1);f(-1)};
   if(bump){g.fillStyle='#808080';g.fillRect(0,0,AW,AH)}
@@ -83,16 +83,16 @@ function atlas(scale,bump,sk){
 }
 
 let proto,ilkMap,simdi;
-export function f16Kapla(low,sk){let b;proto.traverse(o=>{if(o.isMesh&&o.material.name==='Body')b=o.material});ilkMap??=b.map;const x=sk?atlas(low?.4:.6,false,sk):ilkMap;b.map=x;b.roughness=sk?.pr??.46;b.metalness=sk?.mt??.3;if(simdi&&simdi!==ilkMap)simdi.dispose();simdi=x}
+export function f16Kapla(low,sk){let b;proto.traverse(o=>{if(o.isMesh&&o.material.name==='Body')b=o.material});ilkMap??=b.map;const x=sk?atlas(low?.4:.6,false,sk):ilkMap;b.map=x;b.roughness=sk?.pr??.60;b.metalness=sk?.mt??0;if(simdi&&simdi!==ilkMap)simdi.dispose();simdi=x}
 export const f16Kaynak=()=>proto;
 export async function loadJet(low,onProgress){
-  const gltf=await new GLTFLoader().loadAsync('assets/f16.glb',e=>e.total&&onProgress?.(e.loaded/e.total));
+  const gltf=await new GLTFLoader().loadAsync('assets/f16.glb?v=e23c0001',e=>e.total&&onProgress?.(e.loaded/e.total));
   proto=gltf.scene;ac(proto);
   const map=atlas(low?.5:.75,false),bumpMap=atlas(.5,true);
   const seen=new Set();
   proto.traverse(o=>{if(!o.isMesh)return;o.castShadow=o.receiveShadow=true;const m=o.material;if(seen.has(m))return;seen.add(m);
-    if(m.name==='Body'){m.color.set('#fff');m.map=map;m.bumpMap=bumpMap;m.bumpScale=1.2;m.roughness=.46;m.metalness=.3}
-    if(m.name==='Glass'){m.onBeforeCompile=s=>{s.fragmentShader=s.fragmentShader.replace('#include <opaque_fragment>',`float fr=pow(1.-abs(dot(normalize(normal),normalize(vViewPosition))),2.6);outgoingLight+=vec3(.10,.065,.02)*(1.-fr)*.35;diffuseColor.a=clamp(mix(.34,.93,fr)+dot(outgoingLight,vec3(.22)),0.,.97);\n#include <opaque_fragment>`)};m.transparent=true;m.depthWrite=false;m.side=THREE.DoubleSide;m.envMapIntensity=2.2}
+    if(m.name==='Body'){m.color.setScalar(.78);m.map=map;m.bumpMap=bumpMap;m.bumpScale=.9;m.roughness=.60;m.metalness=0}if(!/Glass|Nav|Burner/.test(m.name))golgele(m);
+    if(/Store|Gear/.test(m.name))m.color.multiplyScalar(.7);if(m.name==='Glass'){m.onBeforeCompile=s=>{s.fragmentShader=s.fragmentShader.replace('#include <opaque_fragment>',`float fr=pow(1.-abs(dot(normalize(normal),normalize(vViewPosition))),2.6);outgoingLight+=vec3(.10,.065,.02)*(1.-fr)*.35;diffuseColor.a=clamp(mix(.34,.93,fr)+dot(outgoingLight,vec3(.22)),0.,.97);\n#include <opaque_fragment>`)};m.transparent=true;m.depthWrite=false;m.side=THREE.DoubleSide;m.envMapIntensity=2.2}
     if(m.name==='Nozzle'||m.name==='NozzleIn')m.side=THREE.DoubleSide});
   proto.traverse(o=>{if(o.isMesh&&o.material.name==='Glass'){o.castShadow=false;o.renderOrder=3}});
 }
