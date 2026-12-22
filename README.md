@@ -37,3 +37,16 @@ py tools/kucult.py assets/cockpit.glb assets/cockpit.glb
 Uçak modelleri açık kaynaklardaki ölçülere göre yapılmış sadeleştirilmiş temsillerdir.
 
 `vendor/` klasöründeki [three.js](https://threejs.org) MIT lisanslıdır.
+
+## Oyun (`/oyun/`)
+
+Aynı uçak modelleriyle çalışan ayrı bir sayfa.
+
+- **Görevler:** beş bölümlük kısa hikâye. Halka geçişi, bot ve radar vurma, cephanelik bombalayıp kaçma, hava savaşı, son düşman.
+- **Serbest uçuş:** düşman, süre ve puan yok. Günün saati, renkli duman, sinema kamerası.
+- **Kaplamalar:** 10 tane; ikisi görev bitirince açılır. İlerleme tarayıcıda saklanır.
+
+Kaynak `js/oyun/` içinde: `dunya.js` arazi ve gökyüzü, `ucus.js` uçuş, `savas.js` silahlar ve düşmanlar, `gorev.js` hikâye, `kaplama.js` boyalar, `hud.js` gösterge, `ses.js` sesler, `oyun.js` ana akış.
+
+- `bash tools/derle.sh` siteyi ve oyunu birlikte derler.
+- `py tools/telsiz.py` telsiz konuşmalarını yeniden üretir.

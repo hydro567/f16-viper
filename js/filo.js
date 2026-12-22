@@ -23,8 +23,8 @@ const BOYA={
   ANKA3:{c:'#4c545b',c2:'#3d444a',hat:[[[.3,.9],[6,5.4]],[[2.5,3.7],[6,5.95]],[[4,3.9],[3.9,5.2]],[[1.2,1.8],[1.2,5.6]],[[.8,2.1],[1,2.4],[.8,2.7],[1,3],[.8,3.3]]],enine:[1.2],fin:null,yan:[],ro:[3.9,4.1,.36],zik:1},
   AKSUNGUR:{c:'#d5d8d8',c2:'#b9bfc1',hat:[[[.6,5.2],[11.7,4.98]],[[4,5.2],[4,5.6]],[[7,5.1],[7,5.45]],[[9.6,5.05],[9.6,5.3]],[[5.5,4.5],[5.5,5.5]]],enine:[.8,1.7,2.9,4,5.2,6.6],fin:[11.75,1.6],fs:.6,yan:[[2.75,-.06,'AKSUNGUR',.30,'#20262b'],[11.7,1.02,'TUSAŞ',.2,'#20262b']],ro:[7.6,4.95,.3]}};
 
-function boya(name,[S,L,H,zt],w){
-  const b=BOYA[name],W=Math.max(S,L)+1,Hc=L+1+2*H,k=w/W,R=rng(name.length*31+name.charCodeAt(0));
+function boya(name,[S,L,H,zt],w,sk){
+  const b=sk?{...BOYA[name],serit:null,burun:null,...sk}:BOYA[name],W=Math.max(S,L)+1,Hc=L+1+2*H,k=w/W,R=rng(name.length*31+name.charCodeAt(0));
   return canvasTex(w,Math.round(Hc*k),g=>{
     g.scale(k,k);const top=(x,s)=>[S/2+.5-x,s+.5],left=(s,z)=>[s+.5,L+1+zt-z],right=(s,z)=>[L+.5-s,L+1+H+zt-z];
     g.fillStyle=b.c;g.fillRect(0,0,W,Hc);
@@ -35,13 +35,14 @@ function boya(name,[S,L,H,zt],w){
     for(let i=0;i<420;i++){const t=R()<.6,x=R()*W,y=t?R()*L:L+1+R()*2*H,l=.2+R()*1.3,a=.04+.10*R(),d=t?0:(y<L+1+H?l:-l),q=g.createLinearGradient(x,y,x+d,t?y+l:y);q.addColorStop(0,`rgba(24,22,20,${a})`);q.addColorStop(1,'rgba(24,22,20,0)');g.fillStyle=q;t?g.fillRect(x,y,.012+R()*.04,l):g.fillRect(Math.min(x,x+d),y,l,.012+R()*.035)}
     // üst sırt koyu ton
     const q=g.createLinearGradient(S/2-.9,0,S/2+1.9,0);q.addColorStop(0,b.c2+'00');q.addColorStop(.5,b.c2);q.addColorStop(1,b.c2+'00');g.fillStyle=q;g.fillRect(S/2-.9,1.5,2.8,L);
+    b.desen?.(g,W,Hc,rng(77),{S,L,H,zt,top,left,right});
     if(b.burun){g.fillStyle=b.burun[0];g.fillRect(0,0,W,.5+b.burun[1]);for(const m of[left,right]){const a=m(-1,zt),c=m(b.burun[1],zt-H);g.fillRect(Math.min(a[0],c[0]),a[1],Math.abs(a[0]-c[0]),H)}}
     if(b.serit)for(const m of[left,right]){g.fillStyle=b.serit[0];g.beginPath();[[.2,b.serit[1]],[L*.6,b.serit[1]+b.serit[2]],[L,b.serit[1]+1.1],[L,b.serit[1]+.85],[L*.6,b.serit[1]-b.serit[2]*.8],[.2,b.serit[1]-b.serit[2]*.7]].forEach((p,i)=>g[i?'lineTo':'moveTo'](...m(...p)));g.fill()}
     // çizgiler artık panel.js ile gövdeye düz çiziliyor; dokuda yamuk görünüyordu
     // işaretler
     for(const m of[left,right]){
       if(b.fin){const[a,c]=m(...b.fin),w2=b.fs,h=w2*.66;g.save();g.translate(a,c);g.fillStyle='#c8102e';g.fillRect(-w2/2,-h/2,w2,h);moonStar(g,-w2*.05,0,w2*.18,'#fff','#c8102e');g.restore()}
-      for(const[s,z,t,px,c]of b.yan){g.save();g.translate(...m(s,z));g.fillStyle=c;g.font=`700 100px "Arial Narrow",Arial,sans-serif`;g.scale(px/100,px/100);g.textAlign='center';g.textBaseline='middle';g.fillText(t,0,0);g.restore()}
+      for(const[s,z,t,px,c]of b.yan){g.save();g.translate(...m(s,z));g.fillStyle=b.yazi||c;g.font=`700 100px "Arial Narrow",Arial,sans-serif`;g.scale(px/100,px/100);g.textAlign='center';g.textBaseline='middle';g.fillText(t,0,0);g.restore()}
       if(b.elma){const[a,c]=m(b.elma[0],b.elma[1]),r=b.elma[2];g.fillStyle='#c8202e';g.beginPath();g.arc(a-r*.28,c,r*.62,0,7);g.arc(a+r*.28,c,r*.62,0,7);g.fill();g.strokeStyle='#c8202e';g.lineWidth=r*.16;g.beginPath();g.moveTo(a,c-r*.4);g.lineTo(a+r*.18,c-r*1.05);g.stroke()}
     }
     for(const s of[1,-1])roundel(g,top(s*b.ro[0],b.ro[1]),b.ro[2]);
@@ -104,7 +105,7 @@ export function filo(low){
   // kopya: aynı geometri ve boya, ayrı düğümler (kol uçuşu ve "Sen uçur" için)
   const kopyala=k=>{const c=paket(A[k].r.clone(true)),o2=[];c.r.traverse(o=>o2.push(o));let i=0;A[k].r.traverse(o=>{const d=o2[i++].userData;d.p0=o.userData.p0.clone();d.q0=o.userData.q0.clone();d.v0=o.userData.v0});sifirla(c);alev(c);api.prep(SIRA.indexOf(k));return c};
   const es=k=>{if(!ES[k]){ES[k]=kopyala(k);S.add(ES[k].g)}ES[k].g.visible=true;takim(ES[k],1);return ES[k]};
-  api.load=new GLTFLoader().loadAsync('assets/filo.glb?v=c29d6b13').then(gl=>{const root=gl.scene;ac(root);
+  api.load=new GLTFLoader().loadAsync('assets/filo.glb?v=d22a0001').then(gl=>{const root=gl.scene;ac(root);
     root.traverse(o=>{if(!o.isMesh)return;const m=o.material;o.castShadow=o.receiveShadow=true;mats.add(m);if(m.userData.e===undefined)m.userData.e=1;
       if(m.name==='Glass'){o.castShadow=false;o.renderOrder=3;m.transparent=true;m.opacity=.45;m.depthWrite=false;m.side=THREE.DoubleSide;m.userData.e=2.4}
       if(m.name==='Disc'){o.castShadow=o.receiveShadow=false;o.renderOrder=4;m.transparent=true;m.depthWrite=false;m.side=THREE.DoubleSide;m.opacity=.13}
@@ -112,6 +113,9 @@ export function filo(low){
     for(const m of mats){if(/^Body_/.test(m.name))panelle(m);if(m.name==='Beacon')BEA.push(m);if(m.name==='Form')FORM.push(m)}
     [...root.children].forEach(r=>{pilotla(r);const a=A[r.name]=paket(r);S.add(a.g);alev(a)});
     gemiYazi();api.ready=true;return api});
+  // oyun: kaplama değiştir (sk yoksa fabrika boyası)
+  api.kapla=(k,sk)=>{api.prep(SIRA.indexOf(k));const a=A[k],e=a.kap;const x=sk?boya(k,a.r.userData.a,low?1024:2048,sk):a.tex;x.flipY=false;a.r.traverse(o=>{if(o.isMesh&&/^Body/.test(o.material.name)){o.material.map=x;o.material.roughness=sk?.pr??.5;o.material.metalness=sk?.mt??.22}});if(e&&e!==a.tex)e.dispose();a.kap=x};
+  api.kaynak=k=>A[k];
   api.prep=i=>{const k=SIRA[i],a=A[k];if(a.tex)return;a.tex=boya(k,a.r.userData.a,low?1024:2048);a.tex.flipY=false;a.r.traverse(o=>{if(o.isMesh&&/^Body/.test(o.material.name)){o.material.map=a.tex;o.material.color.set('#fff');o.material.roughness=.5;o.material.metalness=.22;o.material.needsUpdate=true}})};
   function gemiYazi(){const d=canvasTex(512,low?2048:3696,(g,w,h)=>{const k=w/32,R=rng(3);g.scale(k,h/231);g.fillStyle='#33373b';g.fillRect(0,0,32,231);for(let i=0;i<2600;i++){g.fillStyle=`rgba(${R()<.5?'0,0,0':'170,175,180'},${.03+.06*R()})`;g.fillRect(R()*32,R()*231,.2+R()*2,.2+R()*3)}
       g.fillStyle='rgba(235,235,225,.85)';g.fillRect(1.2,0,.18,231);g.fillRect(17,44,.18,180);for(let s=2;s<215;s+=6)g.fillRect(8-.15,s,.3,3.6);g.strokeStyle='rgba(235,235,225,.8)';g.lineWidth=.22;for(const s of[66,92,118,144,170,196]){g.beginPath();g.ellipse(8,s,4.2,4.2,0,0,7);g.stroke();g.font='700 3px Arial';g.fillText(String((s-40)/26|0),11.6,s+5)}
@@ -129,7 +133,7 @@ export function filo(low){
   const kum=(a,ail,flap,el,rud)=>{const n=a.n;if(n.AilL){rx(n.AilL,ail);rx(n.AilR,-ail)}else if(n.ElevL&&!n.StabL&&a.r.name==='ANKA3'){rx(n.ElevL,el+ail);rx(n.ElevR,el-ail);return}
     rx(n.FlapL,-flap);rx(n.FlapR,-flap);for(const k of['StabL','StabR','ElevL','ElevR','Elev'])rx(n[k],el);rx(n.CanardL,-el*.8);rx(n.CanardR,-el*.8);for(const k of['Rud','RudL','RudR'])rx(n[k],rud)};
   const takim=(a,g,geri=false)=>{const n=a.n;rx(n.GearN0,-g*1.6);for(const[k,s]of[['GearM0',1],['GearM1',-1]]){const o=n[k];if(!o)continue;if(geri)rx(o,-g*1.6);else{o.quaternion.copy(o.userData.q0);o.rotateZ(-s*g*1.5)}}for(const k of['GearN0','GearM0','GearM1'])if(n[k])n[k].visible=g<.98};
-  const kanopi=(a,k)=>rx(a.n.Canopy,k*(a.r.name==='HURKUS'?1.25:-.62));
+  const kanopi=(a,k)=>rx(a.n.Canopy,k*(a.r.name==='HURKUS'?-1.25:-.62));
   const kapak=(a,k)=>{a.n.DoorL.rotation.z=k*1.75;a.n.DoorR.rotation.z=-k*1.75};
   const don=(a,hiz,t)=>{a.prop.forEach((o,i)=>o.rotation.z=(i?-1:1)*t*hiz);a.disc.forEach(d=>{d.visible=hiz>8;d.material.opacity=.13})};
   const pervane=(a,h,dt)=>{a.aci=(a.aci||0)+dt*h*34;a.prop.forEach((o,i)=>o.rotation.z=(i?-1:1)*a.aci);a.disc.forEach(d=>{d.visible=h>.35;d.material.opacity=.13*Math.min(1,h)})};
