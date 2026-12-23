@@ -86,7 +86,7 @@ let proto,ilkMap,simdi;
 export function f16Kapla(low,sk){let b;proto.traverse(o=>{if(o.isMesh&&o.material.name==='Body')b=o.material});ilkMap??=b.map;const x=sk?atlas(low?.4:.6,false,sk):ilkMap;b.map=x;b.roughness=sk?.pr??.60;b.metalness=sk?.mt??0;if(simdi&&simdi!==ilkMap)simdi.dispose();simdi=x}
 export const f16Kaynak=()=>proto;
 export async function loadJet(low,onProgress){
-  const gltf=await new GLTFLoader().loadAsync('assets/f16.glb?v=e23c0001',e=>e.total&&onProgress?.(e.loaded/e.total));
+  const gltf=await new GLTFLoader().loadAsync('assets/f16.glb?v=e24b0001',e=>e.total&&onProgress?.(e.loaded/e.total));
   proto=gltf.scene;ac(proto);
   const map=atlas(low?.5:.75,false),bumpMap=atlas(.5,true);
   const seen=new Set();

@@ -32,11 +32,11 @@ const press=(el,i)=>[...el.children].forEach((b,j)=>b.setAttribute('aria-pressed
 function arm(i){const a=ARMS[i];press($('#armTabs'),i);$('#armBody').innerHTML=`<div><h3>${a.n}</h3><p class="kick">${a.k}</p><p>${a.d}</p></div><dl>${a.s.map(x=>`<div><dt>${x[0]}</dt><dd>${x[1]}</dd></div>`).join('')}</dl>`}
 tabs($('#armTabs'),ARMS,arm);arm(0);
 let eng=-1;
-function setEng(i){if(i===eng)return;eng=i;const a=ENG[i];press($('#engTabs'),i);$('#engBody').innerHTML=`<h3>${a.b}</h3><p>${a.d}</p>`;$$('#spots .spot').forEach((s,j)=>s.classList.toggle('on',j===i))}
+function setEng(i){if(i===eng)return;eng=i;const a=ENG[i];press($('#engTabs'),i);$('#engBody').innerHTML=`<div class="row"><h3>${a.n}</h3><span>${a.b}</span></div><p>${a.d}</p>`;$$('#spots .spot').forEach((s,j)=>s.classList.toggle('on',j===i))}
 const ENGP=[12.45,13.1,13.85,14.6];
-$('#spots').innerHTML=ENG.map(a=>`<button class="spot" type="button" aria-label="${a.n}"><i></i><b>${a.n}</b></button>`).join('');
+$('#spots').innerHTML=ENG.map(a=>`<button class="spot" type="button" aria-label="${a.n}"><i></i><b>${a.t}</b></button>`).join('');
 const go=p=>scrollTo({top:p*VH,behavior:calm?'auto':'smooth'});
-tabs($('#engTabs'),ENG.map(a=>({t:a.n})),i=>go(ENGP[i]));$$('#spots .spot').forEach((s,i)=>s.onclick=()=>go(ENGP[i]));setEng(0);
+tabs($('#engTabs'),ENG,i=>go(ENGP[i]));$$('#spots .spot').forEach((s,i)=>s.onclick=()=>go(ENGP[i]));setEng(0);
 // ---------- hangarda yük seçimi (F-16)
 const LOAD=[['Tanks','2 yakıt tankı',2660],['Bombs','2 JDAM',1850],['Stores','4 hava-hava füzesi',490]],loadOn={Tanks:1,Bombs:1,Stores:1};let onLoad=()=>{};
 $('#loadBtns').innerHTML=LOAD.map(l=>`<button type="button" aria-pressed="true">${l[1]}</button>`).join('');
@@ -53,28 +53,28 @@ const EK={F16:'’yı',KAAN:'’ı',HURJET:'’i',HURKUS:'’u',KIZILELMA:'’y�
 let CH=[],PAN=[],hsI=-1;
 function siteMetin(){
   const k=SITE,i=LISTE.indexOf(k);document.body.dataset.site=k?slug(k):'';document.body.classList.toggle('secimde',!k);
-  $('#logoAd').textContent=k?AD[i]:'Hangar';document.title=k?(k==='F16'?'F-16 Viper':BILGI[i].t)+' · Hangar':'Hangar · Uçağını seç';
+  $('#logoAd').textContent=k?AD[i]==='F-16'?'F-16 VIPER':AD[i]:'HANGAR';document.title=k?(k==='F16'?'F-16 Viper':BILGI[i].t)+' · Hangar':'Hangar · Uçağını seç';
   for(const q of $$('.pan')){q.style.opacity=0;q.style.visibility='hidden'}
   if(k==='F16'||!k){$('#hero').innerHTML=ORJ.hero;$('#card').innerHTML=ORJ.card;$('#turn').innerHTML=ORJ.turn;
-    CH=[[0,'Giriş',0],[.9,'Tasarım',2.5],[4.55,'Uçuş',5.2],[7.8,'Mühimmat',9.1],[9.95,'Mürettebat',11],[12,'Mühendislik',12.45],[15,'Ölçüler',16.4],[F1,'Sen uçur',FEND]];
+    CH=[[0,'Giriş',0],[.9,'Tasarım ve biçim',2.5],[4.55,'Görev uçuşu',5.2],[7.8,'Mühimmat',9.1],[9.95,'Görev ve mürettebat',11],[12,'Mühendislik',12.45],[15,'Teknik özellikler',16.4],[F1,'Sıra sende',FEND]];
     PAN=[['#card',2,3],['#arms',8.45,9.85],['#crew',10.15,11.85],['#load2',10.15,11.85],['#eng',12.1,14.95],['#specs',15.45,17],['#turn',F1+.12,99]]}
   else{const a=FILO[i-1],d=DETAY[k];
-    $('#hero').innerHTML=`<h1>${a.t.replace('BAYRAKTAR ','')}</h1><p>${d.alt}</p>`;
-    $('#card').innerHTML=`<h2>${d.bas}</h2><p>${a.d}</p>${nums(a.s)}`;
-    $('#tkEngTabs').innerHTML=d.o.map((o,j)=>`<button type="button">${o[0]}</button>`).join('');[...$('#tkEngTabs').children].forEach((b,j)=>b.onclick=()=>go(TL.muh+.45+j*.7));
-    $('#tkSpots').innerHTML=d.o.map((o,j)=>`<button class="spot" type="button" aria-label="${o[0]}"><i></i><b>${o[0]}</b></button>`).join('');[...$('#tkSpots').children].forEach((b,j)=>b.onclick=()=>go(TL.muh+.45+j*.7));hsI=-1;
-    $('#tkSpH').textContent=a.t.replace('BAYRAKTAR ','')+' ölçüleri';$('#tkSpDl').innerHTML=d.tb.map(x=>`<div><dt>${x[0]}</dt><dd>${x[1]}</dd></div>`).join('');
-    $('#turn').innerHTML=`<h2>${ekA(k)} kendin uçur</h2><p>Gün batımında dar bir vadi ve 14 kapı. Tonoz ve takla atabilirsin.</p><div class="btns"><button class="goFly big" type="button">Uçuşa başla</button><button class="goSec" type="button">Başka uçak seç</button><button class="goOyun" type="button">Görev oyunu</button><button class="goTop" type="button">Baştan izle</button></div>`;
-    CH=[[0,'Giriş',0],[TL.g0-.1,'Uçuş',TL.g0+.35],[TL.kart,'Tasarım',TL.kart+.8],[TL.muh,'Mühendislik',TL.muh+.45],[TL.ozl,'Ölçüler',TL.ozl+.6],[TL.son,'Sen uçur',TL.END]];
+    $('#hero').innerHTML=`<p class="mono">${a.k}</p><h1>${a.t.replace('BAYRAKTAR ','')}</h1><p>${d.alt}</p>`;
+    $('#card').innerHTML=`<p class="mono">Tasarım</p><h2>${d.bas}</h2><p>${a.d}</p>${nums(a.s)}`;
+    $('#tkEngTabs').innerHTML=d.o.map((o,j)=>`<button type="button">${String(j+1).padStart(2,'0')}</button>`).join('');[...$('#tkEngTabs').children].forEach((b,j)=>b.onclick=()=>go(TL.muh+.45+j*.7));
+    $('#tkSpots').innerHTML=d.o.map((o,j)=>`<button class="spot" type="button" aria-label="${o[0]}"><i></i><b>${String(j+1).padStart(2,'0')}</b></button>`).join('');[...$('#tkSpots').children].forEach((b,j)=>b.onclick=()=>go(TL.muh+.45+j*.7));hsI=-1;
+    $('#tkSpH').textContent='Rakamlarla '+a.t.replace('BAYRAKTAR ','');$('#tkSpDl').innerHTML=d.tb.map(x=>`<div><dt>${x[0]}</dt><dd>${x[1]}</dd></div>`).join('');
+    $('#turn').innerHTML=`<h2>Sıra sende.</h2><p>${ekA(k)} gün batımında dar bir vadide uçur: 14 kapı, tonoz ve takla serbest.</p><div class="btns"><button class="goFly big" type="button">${ekA(k)} uçur</button><button class="goSec" type="button">Başka uçak seç</button><button class="goOyun" type="button">Görev oyunu</button><button class="goTop" type="button">Baştan izle</button></div>`;
+    CH=[[0,'Giriş',0],[TL.g0-.1,'Görev uçuşu',TL.g0+.35],[TL.kart,'Tasarım',TL.kart+.8],[TL.muh,'Mühendislik',TL.muh+.45],[TL.ozl,'Özellikler',TL.ozl+.6],[TL.son,'Sıra sende',TL.END]];
     PAN=[['#card',TL.kart+.35,TL.muh-.15],['#tkGor',TL.g0+.08,TL.g1-.08],['#tkEng',TL.muh+.15,TL.ozl-.05],['#tkSpecs',TL.ozl+.15,TL.son-.05],['#turn',TL.son+.15,99]]}
   PAN=PAN.map(([s,a,b])=>({el:$(s),a,b}));
   $('#nav').innerHTML=CH.map(c=>`<button type="button" aria-label="${c[1]}"><span>${c[1]}</span></button>`).join('');[...$('#nav').children].forEach((b,i)=>b.onclick=()=>go(CH[i][2]));
 }
-function setHs(i){if(i===hsI)return;hsI=i;const d=DETAY[SITE];if(!d)return;press($('#tkEngTabs'),i);const o=d.o[Math.max(0,i)];$('#tkEngBody').innerHTML=`<h3>${o[1]}</h3><p>${o[2]}</p>`;[...$('#tkSpots').children].forEach((s,j)=>s.classList.toggle('on',j===i))}
+function setHs(i){if(i===hsI)return;hsI=i;const d=DETAY[SITE];if(!d)return;press($('#tkEngTabs'),i);const o=d.o[Math.max(0,i)];$('#tkEngBody').innerHTML=`<div class="row"><h3>${o[0]}</h3><span>${o[1]}</span></div><p>${o[2]}</p>`;[...$('#tkSpots').children].forEach((s,j)=>s.classList.toggle('on',j===i))}
 // ---------- uçak seçme ekranı
 let sel=Math.max(0,LISTE.indexOf((()=>{try{return localStorage.getItem('site')}catch{}})()||'F16'));
 $('#seList').innerHTML=AD.map(a=>`<button type="button">${a}</button>`).join('');
-function seGoster(){const b=BILGI[sel];press($('#seList'),sel);$('#seAd').textContent=b.t.replace('BAYRAKTAR ','');$('#seKick').textContent=b.k;$('#seNums').innerHTML=b.s.map(x=>`<div><dd>${x[1]}</dd><dt>${x[0]}</dt></div>`).join('');$('#seGo').textContent=ekA(LISTE[sel])+' incele';
+function seGoster(){const b=BILGI[sel];press($('#seList'),sel);$('#seNo').textContent=`${sel+1} / ${LISTE.length}`;$('#seAd').textContent=b.t.replace('BAYRAKTAR ','');$('#seKick').textContent=b.k;$('#seNums').innerHTML=b.s.map(x=>`<div><dd>${x[1]}</dd><dt>${x[0]}</dt></div>`).join('');$('#seGo').textContent=AD[sel]+' sitesini aç';
   const L=$('#seList'),c=L.children[sel];L.scrollTo({left:c.offsetLeft-L.clientWidth/2+c.clientWidth/2,behavior:'smooth'})}
 const adim=d=>{sel=(sel+d+LISTE.length)%LISTE.length;seGoster()};
 [...$('#seList').children].forEach((b,i)=>b.onclick=()=>{sel=i;seGoster()});$('#seL').onclick=()=>adim(-1);$('#seR').onclick=()=>adim(1);seGoster();
@@ -136,7 +136,7 @@ async function boot(){
     filo:[()=>A.filo.secim(0,0,1.8,0),...SIRA.map(k=>()=>A.filo.site(k,1,0,1.8,9,DETAY[k].o)),...Array.from({length:32},(_,i)=>()=>A.filo.kare(i>>2,((i&3)+.3)/4,0,1.8)),()=>A.filo.kare(5,(2+2.65)/4,0,1.8),()=>A.filo.kare(3,3.25/4,0,1.8)]};
   const ciz=(s,p,t,asp)=>s.update(p,t,asp)||0;
   const warm=async(k,pause)=>{const s=need(k);if(s.load)await s.load;await pause();if(s.prep)for(let i=0;i<8;i++){s.prep(i);await pause()}ren.setRenderTarget(comp.renderTarget1);const j=ren.compileAsync(s.scene,s.camera);ren.setRenderTarget(null);await Promise.race([j.catch(()=>{}),new Promise(r=>setTimeout(r,document.body.classList.contains('ready')?20000:1500))]);for(const x of texs(s.scene))if(!hot.has(x)){hot.add(x);ren.initTexture(x);await pause()}
-    for(const q of STOPS[k]){if(fly)break;if(cur!==k||k==='filo'||dbg!==null||!document.body.classList.contains('ready')){if(typeof q==='function')q();else ciz(s,q,0,1.8);s.camera.updateMatrixWorld();ren.setRenderTarget(tiny);ren.render(s.scene,s.camera);ren.setRenderTarget(null);if(k==='filo')s.yenile()}await pause()}};
+    for(const q of STOPS[k]){if(fly)break;if(cur!==k||k==='filo'||dbg!==null||!document.body.classList.contains('ready')){const kur=()=>{if(typeof q==='function')q();else ciz(s,q,0,1.8);s.camera.updateMatrixWorld()};const n0=ren.info.programs.length;kur();ren.setRenderTarget(tiny);const j=ren.compileAsync(s.scene,s.camera);ren.setRenderTarget(null);if(ren.info.programs.length>n0){if(k==='filo')s.yenile();await Promise.race([j.catch(()=>{}),new Promise(r=>setTimeout(r,20000))]);if(fly)break;await pause();kur()}const t0=performance.now();ren.setRenderTarget(tiny);ren.render(s.scene,s.camera);ren.setRenderTarget(null);if(k==='filo')s.yenile();if(Q.has('olc'))(window.OLC??=[]).push([k,STOPS[k].indexOf(q),Math.round(performance.now()-t0),ren.info.programs.length-n0])}await pause()}};
   if(dbg===null&&!Q.has('fly')&&f16Site)await Promise.race([(async()=>{await warm('studio',tick);await warm('runway',tick)})().catch(console.warn),new Promise(r=>setTimeout(r,4000))]);bar(1);
   const idle=()=>new Promise(r=>window.requestIdleCallback?requestIdleCallback(()=>r(),{timeout:400}):setTimeout(r,60));
   if(dbg===null)setTimeout(async()=>{for(const k of f16Site?['strike','hangar','filo']:['filo','studio','runway','strike','hangar'])await warm(k,idle).catch(console.warn);tiny.dispose()},2600);
@@ -206,7 +206,6 @@ async function boot(){
     s.camera.userData.pr=pr;
     if(F){if(hero){s.intro(clamp(introT),asp);s.jet.show(introT<1)}else{if(s.jet)s.jet.show(true);flash=ciz(s,p,t,asp)}}
     else if(s.ready)flash=s.site(SITE,p,t,asp,introT,DETAY[SITE].o);
-    if(F&&k==='studio'&&!hero){const y=smooth(seg(p,15,15.7))*.15;s.camera.setViewOffset(W,H,0,-H*y,W,H)}
     s.camera.aspect=asp;s.camera.updateProjectionMatrix();s.camera.updateMatrixWorld();glowUniforms.uH.value=H*pr*.5/Math.tan(s.camera.fov*Math.PI/360);
     const gor=!F&&(s.yer==='gorev'||s.yer==='giris');if(!F)s.scene.environment=gor?envA:envT;
     u.uFlash.value=flash*.85;u.uMode.value=gor&&s.mode&&!mode?s.mode:mode;u.uBul.value=F?0:s.bulut||0;
@@ -220,11 +219,11 @@ async function boot(){
     for(const q of PAN){const o=win(p,q.a,q.b,.22);q.el.style.opacity=o;q.el.style.visibility=o>.01?'visible':'hidden';q.el.style.setProperty('--y',(1-o)*(p<(q.a+q.b)/2?26:-26)+'px')}
     if(F){setEng(p<12.75?0:p<13.45?1:p<14.2?2:3);const so=win(p,12.35,14.9,.2);$('#spots').style.opacity=so;$('#spots').style.visibility=so>.01?'visible':'hidden';
       if(so>.01)$$('#spots .spot').forEach((b,i)=>{const[x,y]=A.studio.project(i,W,H);b.style.transform=`translate(${x}px,${y}px)`;b.classList.toggle('off',!A.studio.facing(i))});$('#hedef').style.opacity=0;$('#tkSpots').style.visibility='hidden'}
-    else{$('#spots').style.visibility='hidden';if(gor){$('#tkSah').textContent=s.sah.replace(/^\d+\/\d+ · /,'');$('#tkHud').textContent=s.hud}$('#hedef').style.opacity=gor?s.kilit||0:0;$('#hedef').classList.toggle('on',gor&&(s.kilit||0)>.95);
+    else{$('#spots').style.visibility='hidden';if(gor){$('#tkSah').textContent=s.sah;$('#tkHud').textContent=s.hud}$('#hedef').style.opacity=gor?s.kilit||0:0;$('#hedef').classList.toggle('on',gor&&(s.kilit||0)>.95);
       if(s.hs>=0)setHs(s.hs);const so=win(p,TL.muh+.1,TL.ozl-.05,.2),T=$('#tkSpots');T.style.opacity=so;T.style.visibility=so>.01?'visible':'hidden';
       if(so>.01&&s.ready)[...T.children].forEach((b,i)=>{const[x,y,f]=s.nokta(SITE,i,W,H);b.style.transform=`translate(${x}px,${y}px)`;b.classList.toggle('off',!f)})}
     let c=0;CH.forEach((a,i)=>{if(p>=a[0])c=i});
-    if(c+''!==ci0){ci0=c+'';ci=c;[...$('#nav').children].forEach((b,i)=>b.setAttribute('aria-current',i===c));$('#foot').classList.toggle('ilk',c===0)}
+    if(c+''!==ci0){ci0=c+'';ci=c;[...$('#nav').children].forEach((b,i)=>b.setAttribute('aria-current',i===c));$('#next').textContent=c===0?'Aşağı kaydır':c<CH.length-1?CH[c+1][1]:'Başa dön'}
     $('#foot').style.opacity=introT>1.3||p>.5?1:0;
     if(Q.has('bench')){const b=new Uint8Array(4);gl.readPixels(0,0,1,1,gl.RGBA,gl.UNSIGNED_BYTE,b);const a=performance.now();for(let i=0;i<30;i++){if(F)ciz(s,p,t+i/60,asp);else s.site(SITE,p,t+i/60,asp,9,DETAY[SITE].o);comp.render();gl.readPixels(0,0,1,1,gl.RGBA,gl.UNSIGNED_BYTE,b)}window.BENCH=['p='+p,((performance.now()-a)/30).toFixed(1)+'ms',ren.info.render.calls,W+'x'+H+'@'+pr,gl.getParameter(gl.RENDERER)];return}
     if(done())return;tune(dt);
