@@ -25,7 +25,7 @@ let UK=oku('ucak','F16');if(!TIP[UK])UK='F16';const kap=oku('kaplama',{}),yil=ok
 async function boot(){
   const ren=new THREE.WebGLRenderer({canvas:$('#c'),antialias:false,powerPreference:'high-performance',preserveDrawingBuffer:Q.has('test')});ren.toneMapping=THREE.NoToneMapping;ren.shadowMap.enabled=true;ren.shadowMap.type=THREE.PCFShadowMap;ren.shadowMap.autoUpdate=false;
   const bar=f=>$('#bar').style.transform=`scaleX(${f})`,ara0=()=>new Promise(r=>setTimeout(r,0));
-  await loadJet(low,f=>bar(f*.4));bar(.45);await ara0();const F=filo(low);await Promise.all([F.load,araziYukle('e23c0001')]);bar(.7);await ara0();
+  await loadJet(low,f=>bar(f*.4));bar(.45);await ara0();const F=filo(low);await Promise.all([F.load,araziYukle('e24b0001')]);bar(.7);await ara0();
   const sc=new THREE.Scene(),cam=new THREE.PerspectiveCamera(62,1,.5,30000),D=dunya(sc,low),ses=sesler(),S=savas(sc,low,ses);ses.dinleyici=cam;S.sessiz=true;sc.add(cam);
   // düşman gövdeleri: tek parça, koyu boya, kırmızı kanat şeridi
   const govdeAl=(k,g,s)=>{const r=F.kaynak(k).r,p=r.parent;p.remove(r);r.position.set(0,0,0);r.rotation.set(0,0,0);const x=tekParca(r,g,s);p.add(r);return x};

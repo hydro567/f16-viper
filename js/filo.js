@@ -105,7 +105,7 @@ export function filo(low){
   // kopya: aynı geometri ve boya, ayrı düğümler (kol uçuşu ve "Sen uçur" için)
   const kopyala=k=>{const c=paket(A[k].r.clone(true)),o2=[];c.r.traverse(o=>o2.push(o));let i=0;A[k].r.traverse(o=>{const d=o2[i++].userData;d.p0=o.userData.p0.clone();d.q0=o.userData.q0.clone();d.v0=o.userData.v0});sifirla(c);alev(c);api.prep(SIRA.indexOf(k));return c};
   const es=k=>{if(!ES[k]){ES[k]=kopyala(k);S.add(ES[k].g)}ES[k].g.visible=true;takim(ES[k],1);return ES[k]};
-  api.load=new GLTFLoader().loadAsync('assets/filo.glb?v=e23c0001').then(gl=>{const root=gl.scene;ac(root);
+  api.load=new GLTFLoader().loadAsync('assets/filo.glb?v=e24b0001').then(gl=>{const root=gl.scene;ac(root);
     root.traverse(o=>{if(!o.isMesh)return;const m=o.material;o.castShadow=o.receiveShadow=true;mats.add(m);if(m.userData.e===undefined)m.userData.e=1;
       if(m.name==='Glass'){o.castShadow=false;o.renderOrder=3;m.transparent=true;m.opacity=.45;m.depthWrite=false;m.side=THREE.DoubleSide;m.userData.e=2.4}
       if(m.name==='Disc'){o.castShadow=o.receiveShadow=false;o.renderOrder=4;m.transparent=true;m.depthWrite=false;m.side=THREE.DoubleSide;m.opacity=.13}
@@ -402,14 +402,14 @@ export function filo(low){
 
   // ---------------------------------------------------------------- vitrin: karanlık hangar, parlak zemin, tavandaki ışık şeritlerinin yansıması
   const f16=makeJet({gear:true,tanks:false,bombs:false,flame:true});f16.visible=false;S.add(f16);
-  const BG=C('#0b0b0d'),YU={uEye:{value:V(0,0,0)},uCx:{value:new THREE.Vector2()},uL:{value:1},uBg:{value:BG},uYan:{value:1}};
+  const BG=C('#333c39'),YU={uEye:{value:V(0,0,0)},uCx:{value:new THREE.Vector2()},uL:{value:1},uBg:{value:BG},uYan:{value:1}};
   const yer=new THREE.Mesh(new THREE.CircleGeometry(160,96).rotateX(-Math.PI/2),new THREE.ShaderMaterial({uniforms:YU,
     vertexShader:`varying vec3 w;void main(){vec4 q=modelMatrix*vec4(position,1.);w=q.xyz;gl_Position=projectionMatrix*viewMatrix*q;}`,
     fragmentShader:`varying vec3 w;uniform vec3 uEye,uBg;uniform vec2 uCx;uniform float uL,uYan;${N}
       void main(){vec2 p=w.xz,d=p-uCx;float r=length(d);vec3 v=normalize(uEye-w);
       float bx=p.x-floor(p.x/44.+.5)*44.,fw=.012+length(uEye-w)*.0011;
       // epoksi boyalı beton: hafif dalgalı ton, lastik izi ve yağ lekesi, 5,5 m'de bir derz
-      vec3 b=vec3(.215,.222,.214)*(.8+.2*n2(p*.22))*(.94+.06*n2(p*3.1));
+      vec3 b=vec3(.275,.285,.268)*(.8+.2*n2(p*.22))*(.94+.06*n2(p*3.1));
       b*=1.-.34*smoothstep(.6,.82,n2(p*.19+5.))*(.55+.45*n2(p*1.9));
       b*=1.-.22*smoothstep(.07,.0,abs(fract(bx*.09+n2(p*.05)*.6)-.5)-.44)*step(-20.,p.y)*smoothstep(.55,.75,n2(p*.08+2.));
       vec2 g=abs(fract(p/5.5)-.5)*5.5;b*=1.-.3*smoothstep(fw+.02,0.,min(g.x,g.y));
@@ -436,20 +436,20 @@ export function filo(low){
     const BX=44,k0=-2,k1=11,W=(k1-k0)*BX,XC=(k0+k1)*BX/2,Z=-27,R9=rng(31),st=o=>new THREE.MeshStandardMaterial({roughness:.8,...o});
     const pl=(w,h,x,y,z,m)=>{const o=new THREE.Mesh(new THREE.PlaneGeometry(w,h),m);o.position.set(x,y,z);yapi.add(o);return o};
     const kt=(w,h,d,x,y,z,m)=>{const o=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),m);o.position.set(x,y,z);yapi.add(o);return o};
-    const sac=canvasTex(1024,512,(g,w,h)=>{for(let x=0;x<64;x++){const q=g.createLinearGradient(x*16,0,x*16+16,0);q.addColorStop(0,'#3b4047');q.addColorStop(.35,'#6c737c');q.addColorStop(.6,'#5d636c');q.addColorStop(1,'#33373d');g.fillStyle=q;g.fillRect(x*16,0,16,h)}
+    const sac=canvasTex(1024,512,(g,w,h)=>{for(let x=0;x<64;x++){const q=g.createLinearGradient(x*16,0,x*16+16,0);q.addColorStop(0,'#50585a');q.addColorStop(.35,'#8b9492');q.addColorStop(.6,'#7b8482');q.addColorStop(1,'#474e4f');g.fillStyle=q;g.fillRect(x*16,0,16,h)}
       for(let i=0;i<380;i++){g.fillStyle=`rgba(24,20,16,${.03+.07*R9()})`;g.fillRect(R9()*w,R9()*h,2+R9()*5,50+R9()*220)}for(let i=0;i<60;i++){g.fillStyle=`rgba(120,90,60,${.04+.05*R9()})`;g.fillRect(R9()*w,h*.75+R9()*h*.25,3+R9()*8,20+R9()*80)}},{repeat:true});sac.repeat.set(W/16,1);
-    const kaide=canvasTex(1024,256,(g,w,h)=>{g.fillStyle='#55575a';g.fillRect(0,0,w,h);for(let i=0;i<2600;i++){const v=R9()<.5?0:255;g.fillStyle=`rgba(${v},${v},${v},.05)`;g.fillRect(R9()*w,R9()*h,1+R9()*6,1+R9()*6)}
+    const kaide=canvasTex(1024,256,(g,w,h)=>{g.fillStyle='#5f7263';g.fillRect(0,0,w,h);for(let i=0;i<2600;i++){const v=R9()<.5?0:255;g.fillStyle=`rgba(${v},${v},${v},.05)`;g.fillRect(R9()*w,R9()*h,1+R9()*6,1+R9()*6)}
       g.fillStyle='rgba(20,20,20,.35)';for(let x=0;x<w;x+=128)g.fillRect(x,0,2,h);for(let i=0;i<30;i++){g.fillStyle=`rgba(30,26,22,${.08+.1*R9()})`;g.fillRect(R9()*w,h*.6,10+R9()*60,h*.4)}},{repeat:true});kaide.repeat.set(W/12,1);
-    const serit=canvasTex(256,32,(g,w,h)=>{g.fillStyle='#b01019';g.fillRect(0,0,w,h)},{repeat:true});serit.repeat.set(W/4,1);
+    const serit=canvasTex(256,32,(g,w,h)=>{g.fillStyle='#161616';g.fillRect(0,0,w,h);g.fillStyle='#d9a312';for(let x=-64;x<w+64;x+=64){g.beginPath();g.moveTo(x,h);g.lineTo(x+32,h);g.lineTo(x+64,0);g.lineTo(x+32,0);g.fill()}},{repeat:true});serit.repeat.set(W/4,1);
     const cam9=canvasTex(1024,128,(g,w,h)=>{const q=g.createLinearGradient(0,0,0,h);q.addColorStop(0,'#cfd8e2');q.addColorStop(1,'#9fb0c2');g.fillStyle=q;g.fillRect(0,0,w,h);for(let x=0;x<w;x+=64){g.fillStyle=`rgba(40,50,60,${.05+.2*R9()})`;g.fillRect(x+4,6,56,h-12)}g.fillStyle='#1d2126';for(let x=0;x<w;x+=64)g.fillRect(x,0,5,h);g.fillRect(0,0,w,6);g.fillRect(0,h-6,w,6);g.fillRect(0,h/2-2,w,4)},{repeat:true});cam9.repeat.set(W/16,1);
     pl(W,3,XC,1.5,Z+.02,st({map:kaide,roughness:.92}));pl(W,.5,XC,3.25,Z+.03,st({map:serit,roughness:.6}));
     pl(W,10.5,XC,8.75,Z,st({map:sac,bumpMap:sac,bumpScale:3,roughness:.55,metalness:.45}));
     pl(W,3.2,XC,15.6,Z,new THREE.MeshBasicMaterial({map:cam9,color:C('#ffffff').multiplyScalar(1.15)}));
-    pl(W,3.2,XC,18.8,Z,new THREE.MeshBasicMaterial({color:'#15171a'}));
-    const cat=new THREE.Mesh(new THREE.PlaneGeometry(W,90),new THREE.MeshBasicMaterial({color:'#0e1013'}));cat.rotation.x=Math.PI/2;cat.position.set(XC,20.4,Z+45);yapi.add(cat);
-    const celik=st({color:'#2a2e34',roughness:.6,metalness:.6}),sari=st({color:'#d9a312',roughness:.5}),siyah=st({color:'#151515'}),kirmizi=st({color:'#a81b16',roughness:.45}),gri=st({color:'#6c7178',roughness:.5,metalness:.4});
+    pl(W,3.2,XC,18.8,Z,new THREE.MeshBasicMaterial({color:'#444e4a'}));
+    const cat=new THREE.Mesh(new THREE.PlaneGeometry(W,90),new THREE.MeshBasicMaterial({color:'#39423f'}));cat.rotation.x=Math.PI/2;cat.position.set(XC,20.4,Z+45);yapi.add(cat);
+    const celik=st({color:'#48524f',roughness:.6,metalness:.6}),sari=st({color:'#d9a312',roughness:.5}),siyah=st({color:'#151515'}),kirmizi=st({color:'#a81b16',roughness:.45}),gri=st({color:'#6c7178',roughness:.5,metalness:.4});
     const lamba=new THREE.MeshBasicMaterial({color:C('#fff4e2').multiplyScalar(5)}),gov=st({color:'#1b1d21'});
-    const no=n=>canvasTex(512,256,(g,w,h)=>{g.fillStyle='#e4e6e6';g.font='900 200px Impact,"Arial Black",sans-serif';g.textBaseline='alphabetic';g.fillText(String(n).padStart(2,'0'),18,200);
+    const no=n=>canvasTex(512,256,(g,w,h)=>{g.fillStyle='#e3ad12';g.font='900 200px Impact,"Arial Black",sans-serif';g.textBaseline='alphabetic';g.fillText(String(n).padStart(2,'0'),18,200);
       g.globalCompositeOperation='destination-out';for(const x of[70,150])g.fillRect(x,0,9,h);g.fillRect(0,96,w,7);g.globalCompositeOperation='source-over';
       g.fillStyle='rgba(225,222,214,.9)';g.font='700 34px Arial,sans-serif';g.fillText('PARK YERİ',250,120);g.fillText('YAKIT İKMALİ YASAK',250,165,255);g.fillStyle='rgba(225,222,214,.55)';g.font='700 24px Arial,sans-serif';g.fillText('UÇAK ÇEKİLİRKEN',250,205);g.fillText('KANAT GÖZCÜSÜ ZORUNLU',250,232,255)});
     for(let k=k0;k<=k1;k++){const x=k*BX-BX/2;

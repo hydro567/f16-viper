@@ -22,7 +22,7 @@ export const FILO=[
  {t:'AKSUNGUR',k:'İnsansız, deniz karakol ve SİHA',d:'İki dizel motoruyla günlerce havada kalabilen TUSAŞ SİHA’sı. Denizaltı arama şamandırası da taşıyabilir.',s:[['İlk uçuş','Mart 2019'],['Havada kalış','50 saat'],['Kanat açıklığı','24 m']]}];
 
 // Uçağa özel sitelerin metinleri. o: dört ilgi noktası [ad, kısa, açıklama, model düğümü ya da [x,y,z]], tb: teknik tablo
-export const F16K={t:'F-16',k:'Pilotlu, 4. nesil savaş uçağı',s:[['İlk uçuş','1974'],['Azami hız','Mach 2'],['Üretilen','4.600+']]};
+export const F16K={t:'F-16 VIPER',k:'Pilotlu, 4. nesil savaş uçağı',s:[['İlk uçuş','1974'],['Azami hız','Mach 2'],['Üretilen','4.600+']]};
 export const DETAY={
  KAAN:{alt:'Türkiye’nin beşinci nesil savaş uçağı',bas:'Radara az görünmek için çizildi',
   o:[['Gövde içi silah yuvası','Kapaklar sadece atışta açılır','Füzeler gövdenin altındaki kapakların arkasında taşınır. Kanat altı boş kaldığı için uçak radara çok daha küçük görünür.','DoorL'],
