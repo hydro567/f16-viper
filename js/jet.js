@@ -9,11 +9,11 @@ const AW=4000,AH=5200;
 const top=(x,s)=>[(5-x)*200,(s+1)*200], bot=(x,s)=>[2000+(5+x)*200,(s+1)*200];
 const left=(s,z)=>[(s+1)*200,3200+(3.6-z)*200], right=(s,z)=>[(15-s)*200,4200+(3.6-z)*200];
 
-export function moonStar(g,x,y,r,fg='#fff',bg='#d3132b'){ // ay yıldız
+export function moonStar(g,x,y,r,fg='#fff',bg='#b8081e'){ // ay yıldız
   g.fillStyle=fg;g.beginPath();g.arc(x-r*.35,y,r,0,7);g.fill();g.fillStyle=bg;g.beginPath();g.arc(x-r*.1,y,r*.8,0,7);g.fill();
   g.fillStyle=fg;g.beginPath();for(let i=0;i<5;i++){const a=Math.PI+i*4*Math.PI/5;g.lineTo(x+r*.82+Math.cos(a)*r*.5,y+Math.sin(a)*r*.5)}g.fill();
 }
-export function roundel(g,[x,y],r){for(const[k,c]of[[1,'#b3182b'],[.68,'#e9e6e0'],[.36,'#b3182b']]){g.fillStyle=c;g.beginPath();g.arc(x,y,r*k,0,7);g.fill()}}
+export function roundel(g,[x,y],r){for(const[k,c]of[[1,'#a81022'],[.68,'#e9e6e0'],[.36,'#a81022']]){g.fillStyle=c;g.beginPath();g.arc(x,y,r*k,0,7);g.fill()}}
 
 function paint(g,bump,sk){
   const R=rng(16),poly=(m,pts)=>{g.beginPath();pts.forEach((p,i)=>g[i?'lineTo':'moveTo'](...m(...p)));g.closePath()};
@@ -66,7 +66,7 @@ function paint(g,bump,sk){
   // ---- işaretler
   const text=(m,a,b,t,px,c='#1d2226',al='center',rot=0)=>{g.save();g.translate(...m(a,b));g.rotate(rot);g.fillStyle=c;g.font=`700 ${px}px "Arial Narrow",Arial,sans-serif`;g.textAlign=al;g.textBaseline='middle';g.fillText(t,0,0);g.restore()};
   for(const m of sides){
-    const[a,b]=m(12.62,2.42),w=170,h=112;g.save();g.translate(a,b);g.fillStyle='#c8102e';g.fillRect(-w/2,-h/2,w,h);moonStar(g,-8,0,30,'#fff','#c8102e');g.restore(); // kuyruk bayrağı
+    const[a,b]=m(12.62,2.42),w=170,h=112;g.save();g.translate(a,b);g.fillStyle='#b5081c';g.fillRect(-w/2,-h/2,w,h);moonStar(g,-8,0,30,'#fff','#b5081c');g.restore(); // kuyruk bayrağı
     text(m,12.05,1.62,'93-0669',62,'#23292e');text(m,11.75,1.36,'TÜRK HAVA KUVVETLERİ',24,'#23292e');
     roundel(g,m(8.6,-.28),52);text(m,6.1,-.98,'669',64,'#2a3035');
     text(m,3.1,.20,'KURTARMA ▸',20,'#d8b13a');text(m,6.6,-.62,'DİKKAT · HAVA ALIĞI',17,'#a52a2a');
@@ -86,7 +86,7 @@ let proto,ilkMap,simdi;
 export function f16Kapla(low,sk){let b;proto.traverse(o=>{if(o.isMesh&&o.material.name==='Body')b=o.material});ilkMap??=b.map;const x=sk?atlas(low?.4:.6,false,sk):ilkMap;b.map=x;b.roughness=sk?.pr??.60;b.metalness=sk?.mt??0;if(simdi&&simdi!==ilkMap)simdi.dispose();simdi=x}
 export const f16Kaynak=()=>proto;
 export async function loadJet(low,onProgress){
-  const gltf=await new GLTFLoader().loadAsync('assets/f16.glb?v=e24b0001',e=>e.total&&onProgress?.(e.loaded/e.total));
+  const gltf=await new GLTFLoader().loadAsync('assets/f16.glb?v=e25c0001',e=>e.total&&onProgress?.(e.loaded/e.total));
   proto=gltf.scene;ac(proto);
   const map=atlas(low?.5:.75,false),bumpMap=atlas(.5,true);
   const seen=new Set();

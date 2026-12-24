@@ -52,3 +52,9 @@ Kaynak `js/oyun/` içinde: `dunya.js` arazi ve gökyüzü, `ucus.js` uçuş ve y
 - `bash tools/derle.sh` siteyi ve oyunu birlikte derler.
 - `node tools/arazi.mjs KLASOR` ardından `py tools/arazi.py KLASOR` dağları yeniden üretir (akarsu aşındırması, `assets/arazi`).
 - `py tools/telsiz.py` telsiz konuşmalarını yeniden üretir.
+
+## Notlar
+- `tools/ao.py`: modellerin köşe gölgesini glb dosyasına yazar. `filo.glb` veya `f16.glb` yeniden üretilirse tekrar çalıştırılmalı.
+- `js/yuzey.js` köşe gölgesini ışığa uygular, `js/ortam.js` yansıma ortamlarını kurar, `js/parla.js` hafif parlama ve dar görüntü tamponu.
+- Hız ölçümü: `/?site=KAAN&p=8.8&bench` sonucu `window.BENCH`, gölgelendirici hatalarını görmek için `?hata`.
+- Asıl hedef dahili (Intel) ekran kartıdır; tarayıcılar çoğu dizüstünde onu kullanır.

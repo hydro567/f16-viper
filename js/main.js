@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import {EffectComposer} from '../vendor/examples/jsm/postprocessing/EffectComposer.js';
 import {RenderPass} from '../vendor/examples/jsm/postprocessing/RenderPass.js';
-import {UnrealBloomPass} from '../vendor/examples/jsm/postprocessing/UnrealBloomPass.js';
+import {parla,PAR_U,PAR_F,tampon,derinlikAtla} from './parla.js';
 import {ShaderPass} from '../vendor/examples/jsm/postprocessing/ShaderPass.js';
 import {clamp,seg,smooth,win,glowUniforms} from './util.js';
 import {loadJet} from './jet.js';
@@ -82,7 +82,7 @@ const adim=d=>{sel=(sel+d+LISTE.length)%LISTE.length;seGoster()};
 async function boot(){
   const ren=new THREE.WebGLRenderer({canvas:$('#c'),antialias:false,powerPreference:'high-performance',preserveDrawingBuffer:dbg!==null});
   ren.toneMapping=THREE.NoToneMapping; // ton eşleme son geçişte, hepsi tek seferde
-  ren.shadowMap.enabled=true;ren.shadowMap.type=THREE.PCFSoftShadowMap;
+  ren.shadowMap.enabled=true;ren.shadowMap.type=THREE.PCFSoftShadowMap;ren.debug.checkShaderErrors=Q.has('hata');
   const bar=f=>$('#bar').style.transform=`scaleX(${f})`,tick=()=>new Promise(r=>setTimeout(r,0));
   await loadJet(low,f=>bar(f*.6));
   const {hangar:envT,acik:envA}=ortamlar(ren);
@@ -98,18 +98,18 @@ async function boot(){
   if(dbg!==null||Q.has('bench')){need('strike');need('hangar');await A.filo.load}
 
   const gl=ren.getContext(),inf=gl.getExtension('WEBGL_debug_renderer_info'),weak=/Intel|UHD|Iris|Vega/i.test(inf?gl.getParameter(inf.UNMASKED_RENDERER_WEBGL):''); // dahili ekran kartı
-  const comp=new EffectComposer(ren,new THREE.WebGLRenderTarget(4,4,{type:THREE.HalfFloatType,samples:4}));
-  const rp=new RenderPass(A.filo.scene,A.filo.camera),bloom=new UnrealBloomPass(new THREE.Vector2(4,4),.42,.62,.9),bs=bloom.setSize.bind(bloom);bloom.setSize=(w,h)=>{const z=low||weak?.45:.55;bs(Math.round(w*z),Math.round(h*z))}; // parlama yumuşak olduğu için düşük çözünürlük yeter
-  const grade=new ShaderPass({uniforms:{tDiffuse:{value:null},uT:{value:0},uFade:{value:0},uFlash:{value:0},uPx:{value:new THREE.Vector2()},uMode:{value:0},uVin:{value:.75},uBul:{value:0},uPrev:{value:null},uMix:{value:0}},
+  const comp=new EffectComposer(ren,tampon(ren,4));
+  const rp=new RenderPass(A.filo.scene,A.filo.camera),PU=PAR_U(),bloom=parla(PU,.42,.9);
+  const grade=new ShaderPass({uniforms:{tDiffuse:{value:null},uT:{value:0},uFade:{value:0},uFlash:{value:0},uPx:{value:new THREE.Vector2()},uMode:{value:0},uVin:{value:.75},uBul:{value:0},uPrev:{value:null},uMix:{value:0},...PU},
     vertexShader:`varying vec2 v;void main(){v=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
-    fragmentShader:`varying vec2 v;uniform sampler2D tDiffuse;
+    fragmentShader:`varying vec2 v;uniform sampler2D tDiffuse;${PAR_F}
       vec3 aces(vec3 c){c*=1.12/.6;c=mat3(.59719,.07600,.02840,.35458,.90834,.13383,.04823,.01566,.83777)*c;vec3 a=c*(c+.0245786)-.000090537,b=c*(.983729*c+.4329510)+.238081;c=mat3(1.60475,-.10208,-.00327,-.53108,1.10813,-.07276,-.07367,-.00605,1.07602)*(a/b);c=clamp(c,0.,1.);return mix(pow(c,vec3(.41666))*1.055-.055,c*12.92,vec3(lessThanEqual(c,vec3(.0031308))));}
-      vec3 T(vec2 q){return aces(texture2D(tDiffuse,q).rgb);}
+      vec3 K(vec2 q){vec3 x=min(texture2D(tDiffuse,q).rgb,vec3(50.));return x/(1.+x);}
       uniform float uT,uFade,uFlash,uMode,uVin,uBul,uMix;uniform sampler2D uPrev;uniform vec2 uPx;float h(vec2 p){return fract(sin(dot(p,vec2(12.9898,78.233))+uT)*43758.5453);}
       float hq(vec2 p){vec3 q=fract(vec3(p.xyx)*.1031);q+=dot(q,q.yzx+33.33);return fract((q.x+q.y)*q.z);}float vn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(hq(i),hq(i+vec2(1,0)),f.x),mix(hq(i+vec2(0,1)),hq(i+1.),f.x),f.y);}
       void main(){vec2 d=v-.5;vec3 c=vec3(0.);
-      c=T(v);vec3 a=T(v+vec2(uPx.x,0.)),b=T(v-vec2(uPx.x,0.)),e=T(v+vec2(0.,uPx.y)),f=T(v-vec2(0.,uPx.y));
-      vec3 lo=min(c,min(min(a,b),min(e,f))),hi=max(c,max(max(a,b),max(e,f)));c=clamp(c+(c*4.-a-b-e-f)*.30,lo*.92,hi*1.06); // kenar taşırmadan keskinleştir
+      c=K(v);vec3 a=K(v+vec2(uPx.x,0.)),b=K(v-vec2(uPx.x,0.)),e=K(v+vec2(0.,uPx.y)),f=K(v-vec2(0.,uPx.y));
+      vec3 lo=min(c,min(min(a,b),min(e,f))),hi=max(c,max(max(a,b),max(e,f)));c=clamp(c+(c*4.-a-b-e-f)*.30,lo*.92,min(hi*1.06,.98));c=aces(c/(1.-c)+parla(v)); // kenar taşırmadan keskinleştir
       c*=1.-smoothstep(.25,1.05,dot(d,d)*2.2)*uVin;c+=(h(v*700.)-.5)*.014;
       if(uMode>.5){float l=dot(c,vec3(.3,.59,.11));vec2 q=d*vec2(1.,.62);
        if(uMode>2.5){l=pow(clamp(l*1.15,0.,1.),.8);l+=(h(v*500.)-.5)*.05;l*=.97+.03*sin(v.y*700.);c=vec3(l);}
@@ -117,7 +117,7 @@ async function boot(){
        else{l=pow(clamp(l*1.25,0.,1.),.72);c=mix(vec3(.02,.0,.10),vec3(.42,.0,.55),smoothstep(0.,.30,l));c=mix(c,vec3(.95,.25,.12),smoothstep(.25,.55,l));c=mix(c,vec3(1.,.78,.12),smoothstep(.5,.78,l));c=mix(c,vec3(1.,1.,.92),smoothstep(.78,1.,l));}}
       c=mix(c,vec3(1.,.86,.62),uFlash);c*=1.-uFade;if(uMix>.001)c=mix(c,texture2D(uPrev,v).rgb,uMix);gl_FragColor=vec4(c,1.);}`});
   comp.addPass(rp);comp.addPass(bloom);grade.material.toneMapped=false;comp.addPass(grade);
-  let snap=null,mixT=0,gecis='',snapN=0;const _db=new THREE.Vector2(),_z=new THREE.Vector2();
+  let bekle0=null,snap=null,mixT=0,gecis='',anah0='',snapN=0;const _db=new THREE.Vector2(),_z=new THREE.Vector2();
   let W=1,H=1,pr=Math.min(devicePixelRatio,2);let floor=low?Math.max(Math.min(pr,1),pr*.8):Math.max(Math.min(pr,1),pr*.8); // netlik önce; ancak kare hızı düşerse en fazla %20 iner
   const size=()=>{W=innerWidth;H=low?measure('lvh'):innerHeight;ren.setPixelRatio(pr);ren.setSize(W,H,false);comp.setPixelRatio(pr);comp.setSize(W,H);grade.uniforms.uPx.value.set(1/(W*pr),1/(H*pr));ren.getDrawingBufferSize(_db);if(snap)snap.dispose();snap=new THREE.FramebufferTexture(_db.x,_db.y);grade.uniforms.uPrev.value=snap;mixT=0};size();addEventListener('resize',()=>{if(low&&innerWidth===W)return;const q=scrollY/VH;unit();size();if(low)scrollTo({top:q*VH,behavior:'instant'})});
 
@@ -136,18 +136,24 @@ async function boot(){
     filo:[()=>A.filo.secim(0,0,1.8,0),...SIRA.map(k=>()=>A.filo.site(k,1,0,1.8,9,DETAY[k].o)),...Array.from({length:32},(_,i)=>()=>A.filo.kare(i>>2,((i&3)+.3)/4,0,1.8)),()=>A.filo.kare(5,(2+2.65)/4,0,1.8),()=>A.filo.kare(3,3.25/4,0,1.8)]};
   const ciz=(s,p,t,asp)=>s.update(p,t,asp)||0;
   const warm=async(k,pause)=>{const s=need(k);if(s.load)await s.load;await pause();if(s.prep)for(let i=0;i<8;i++){s.prep(i);await pause()}ren.setRenderTarget(comp.renderTarget1);const j=ren.compileAsync(s.scene,s.camera);ren.setRenderTarget(null);await Promise.race([j.catch(()=>{}),new Promise(r=>setTimeout(r,document.body.classList.contains('ready')?20000:1500))]);for(const x of texs(s.scene))if(!hot.has(x)){hot.add(x);ren.initTexture(x);await pause()}
-    for(const q of STOPS[k]){if(fly)break;if(cur!==k||k==='filo'||dbg!==null||!document.body.classList.contains('ready')){const kur=()=>{if(typeof q==='function')q();else ciz(s,q,0,1.8);s.camera.updateMatrixWorld()};const n0=ren.info.programs.length;kur();ren.setRenderTarget(tiny);const j=ren.compileAsync(s.scene,s.camera);ren.setRenderTarget(null);if(ren.info.programs.length>n0){if(k==='filo')s.yenile();await Promise.race([j.catch(()=>{}),new Promise(r=>setTimeout(r,20000))]);if(fly)break;await pause();kur()}const t0=performance.now();ren.setRenderTarget(tiny);ren.render(s.scene,s.camera);ren.setRenderTarget(null);if(k==='filo')s.yenile();if(Q.has('olc'))(window.OLC??=[]).push([k,STOPS[k].indexOf(q),Math.round(performance.now()-t0),ren.info.programs.length-n0])}await pause()}};
+    for(const q of STOPS[k]){if(fly)break;if(cur!==k||k==='filo'||dbg!==null||!document.body.classList.contains('ready')){const kur=()=>{if(typeof q==='function')q();else ciz(s,q,0,1.8);s.camera.updateMatrixWorld()};const n0=ren.info.programs.length;kur();ren.setRenderTarget(tiny);const j=ren.compileAsync(s.scene,s.camera);ren.setRenderTarget(null);if(ren.info.programs.length>n0){if(k==='filo')s.yenile();await Promise.race([j.catch(()=>{}),new Promise(r=>setTimeout(r,20000))]);if(fly)break;await pause();kur()}const t0=performance.now();ren.shadowMap.needsUpdate=true;ren.setRenderTarget(tiny);ren.render(s.scene,s.camera);ren.setRenderTarget(null);if(k==='filo')s.yenile();if(Q.has('olc'))(window.OLC??=[]).push([k,STOPS[k].indexOf(q),Math.round(performance.now()-t0),ren.info.programs.length-n0])}await pause()}};
   if(dbg===null&&!Q.has('fly')&&f16Site)await Promise.race([(async()=>{await warm('studio',tick);await warm('runway',tick)})().catch(console.warn),new Promise(r=>setTimeout(r,4000))]);bar(1);
   const idle=()=>new Promise(r=>window.requestIdleCallback?requestIdleCallback(()=>r(),{timeout:400}):setTimeout(r,60));
-  if(dbg===null)setTimeout(async()=>{for(const k of f16Site?['strike','hangar','filo']:['filo','studio','runway','strike','hangar'])await warm(k,idle).catch(console.warn);tiny.dispose()},2600);
+  // hangarda gezinilirken diğer sahneler hazırlanmaz: son dokunuştan sonra 4 saniye sakinlik beklenir
+  let sonEl=performance.now();for(const e of['pointerdown','click','keydown','wheel'])addEventListener(e,()=>{sonEl=performance.now()},{passive:true,capture:true});
+  const sakin=async()=>{while(document.body.classList.contains('secimde')&&performance.now()-sonEl<4000)await new Promise(r=>setTimeout(r,300));await idle()};
+  let sira=null;if(dbg===null)setTimeout(async()=>{await sira;for(const k of f16Site?['strike','hangar','filo']:['filo','studio','runway','strike','hangar']){await sakin();await warm(k,sakin).catch(console.warn)}tiny.dispose()},2600);
 
   const done=()=>{if(dbg===null||++frames<=3)return false;const c=$('#c'),i=new Image();i.src=c.toDataURL('image/jpeg',.95);i.style.cssText='position:fixed;inset:0;width:100vw;height:100vh';$('#load').remove();c.replaceWith(i);return true};
   // her sahne kendi çözünürlüğünü bulur: yavaşsa kademeli düşer, hızlıysa tam netlikte kalır
   // hafif mod: kare hızı düşük kalırsa sırayla kenar yumuşatma azalır, ışıma kapanır, çözünürlük tabanı iner; tarayıcı hatırlar
-  let kademe=0,agir=0;const hafif=k=>{k=Math.min(4,k);if(k<=kademe)return;kademe=k;try{localStorage.setItem('hafif',k)}catch{}
+  let kademe=0,agir=0,kareNo=0,yavas=0,iyi=0,cikis=0;
+  // gölge her karede değil, güce göre 1-6 karede bir çizilir; sahne değişince hemen
+  ren.shadowMap.autoUpdate=false;const golge=()=>{if(kareNo++%[1,3,4,5,6][kademe]===0)ren.shadowMap.needsUpdate=true;derinlikAtla(ren,comp)};
+  const hafif=k=>{k=Math.min(4,k);if(k<=kademe)return;kademe=k;try{localStorage.setItem('hafif',k)}catch{}
     const ms=k>=3?0:k>=1?2:4;for(const rt of[comp.renderTarget1,comp.renderTarget2])if(rt.samples!==ms){rt.samples=ms;rt.dispose()}
-    bloom.enabled=k<2;if(k>=4)floor=Math.max(.75,Math.min(pr,1)*.75)};{let k0=0;try{if(Q.has('tam'))localStorage.removeItem('hafif');k0=+(localStorage.getItem('hafif')||0)}catch{}hafif(Math.max(k0,weak?1:0))}
-  const top=pr,PR={};const setPr=v=>{if(Math.abs(v-pr)>.01){pr=v;size()}},tune=dt=>{if(dt>.09||document.hidden)return;acc+=dt;if(++n===20){const ms=acc/n*1000;if(ms>20.5&&pr<=floor+.01&&++agir>2){hafif(kademe+1);agir=0}else if(ms<17)agir=0;if(ms>20.5&&pr>floor){if(++slow>1||ms>28){PR[cur]=Math.max(floor,pr*(ms>28?.78:.88));setPr(PR[cur]);slow=0}}else slow=0;acc=n=0}},swap=k=>{if(PR[cur]&&!PR[k])PR[k]=Math.min(top,PR[cur]*1.15);cur=k;acc=n=slow=0;setPr(PR[k]??top)};
+    bloom.enabled=k<3;if(k>=2)floor=Math.min(floor,k>=4?.6:k>=3?.7:.8)};{let k0=0;try{if(Q.has('tam'))localStorage.removeItem('hafif');k0=+(localStorage.getItem('hafif')||0)}catch{}hafif(Math.max(k0,weak?1:0))}
+  const top=weak?Math.min(pr,1):pr,PR={};if(top!==pr){floor=Math.min(floor,.85);pr=top;size()}const setPr=v=>{if(Math.abs(v-pr)>.01){pr=v;size()}},tune=dt=>{if(document.hidden)return;if(dt>.09){if(++yavas<3)return}else yavas=0;acc+=dt;if(++n>=(yavas?4:20)){const ms=acc/n*1000,sn=kademe<2?18:20.5;if(ms>sn&&pr<=floor+.01&&(++agir>2||ms>30)){hafif(kademe+1);agir=0}else if(ms<sn-1.5)agir=0;if(ms>sn&&pr>floor){if(++slow>1||ms>28){PR[cur]=Math.max(floor,pr*(ms>28?.78:.88));setPr(PR[cur]);slow=0}}else slow=0;if(ms<11&&pr<top-.01&&cikis<3){if(++iyi>5){iyi=0;cikis++;PR[cur]=Math.min(top,pr*1.12);setPr(PR[cur])}}else iyi=0;acc=n=0}},swap=k=>{if(PR[cur]&&!PR[k])PR[k]=Math.min(top,PR[cur]*1.15);cur=k;acc=n=slow=0;kareNo=0;setPr(PR[k]??top)};
   onLoad=(k,on)=>A.hangar?.setLoad(k,on);
   // ---------- uçuş modu
   const hud=$('#hud'),hg=hud.getContext('2d'),keysOn={};let FL=null,black=0;
@@ -182,7 +188,7 @@ async function boot(){
   const flyFrame=(dt,t)=>{
     const s=FL.st,asp=W/H;if(cur!=='flight'){swap('flight');mats.forEach(m=>m.envMapIntensity=m.userData.e*envI.flight);rp.scene=FL.scene;rp.camera=FL.camera}
     ctl();FL.update(dt,t,asp);FL.camera.aspect=asp;FL.camera.updateProjectionMatrix();FL.camera.updateMatrixWorld();glowUniforms.uH.value=H*pr*.5/Math.tan(FL.camera.fov*Math.PI/360);
-    const u=grade.uniforms,gk=s.gk||0;u.uT.value=t%10;u.uFlash.value=0;u.uBul.value=0;u.uVin.value=.75+gk*.9;black=s.mode==='carpti'?Math.min(1,black+dt/.09):Math.max(0,black-dt/.6);u.uFade.value=Math.max(black,gk*.35);document.body.classList.toggle('dead',s.mode==='carpti');u.uMode.value=mode;bloom.strength=.28;comp.render();
+    const u=grade.uniforms,gk=s.gk||0;u.uT.value=t%10;u.uFlash.value=0;u.uBul.value=0;u.uVin.value=.75+gk*.9;black=s.mode==='carpti'?Math.min(1,black+dt/.09):Math.max(0,black-dt/.6);u.uFade.value=Math.max(black,gk*.35);document.body.classList.toggle('dead',s.mode==='carpti');u.uMode.value=mode;bloom.strength=.28;golge();comp.render();
     sizeHud();drawHud(hg,W,H,FL,mode>0);$('#flyNum').textContent=s.mode==='sayim'?Math.ceil(s.count):'';$('#flyStat').textContent=`${s.hit}/${FL.n} kapı · ${say(s.time)}`;$('#flyUyari').textContent=s.mode==='ucus'?s.uyari||'':'';
   };
 
@@ -196,8 +202,8 @@ async function boot(){
       const s=need('filo');s.scene.environment=envT;if(cur!=='filo'){swap('filo');mats.forEach(m=>m.envMapIntensity=m.userData.e*envI.filo);rp.scene=s.scene;rp.camera=s.camera}
       const d=sel-pv;pv+=d*(1-Math.exp(-dt*5));if(Math.abs(d)<.001)pv=sel;s.camera.userData.pr=pr;s.secim(pv,t,asp,dt);
       s.camera.aspect=asp;s.camera.updateProjectionMatrix();s.camera.updateMatrixWorld();glowUniforms.uH.value=H*pr*.5/Math.tan(s.camera.fov*Math.PI/360);
-      if(introT<9)introT+=dt/2.3;u.uFlash.value=0;u.uMode.value=mode;u.uBul.value=0;u.uVin.value=.28;u.uFade.value=Math.max(kar,1-smooth(clamp(introT*1.6)));bloom.strength=.12;comp.render();
-      $('#seWait').textContent=sel>0&&!s.ready?'Uçaklar yükleniyor…':'';$('#seGo').disabled=sel>0&&!s.ready;
+      if(introT<9)introT+=dt/2.3;u.uFlash.value=0;u.uMode.value=mode;u.uBul.value=0;u.uVin.value=.28;u.uFade.value=Math.max(kar,1-smooth(clamp(introT*1.6)));bloom.strength=.12;golge();comp.render();
+      {const yok=sel>0&&(!s.ready||s.gizli);if(yok!==bekle0){bekle0=yok;$('#seWait').textContent=yok?'Uçak hazırlanıyor…':'';$('#seGo').disabled=yok}}
       if(done())return;tune(dt);return requestAnimationFrame(frame)}
     const E=END(),goal=dbg??clamp(scrollY/VH,0,E);p+=(goal-p)*(calm?1:1-Math.exp(-dt*6));if(Math.abs(goal-p)<.0004)p=goal;
     if(introT<9&&!Q.has('intro'))introT+=dt/2.3;
@@ -213,7 +219,7 @@ async function boot(){
     // sahne değişince kararma yerine son kare yumuşakça yenisine karışır
     const anah=F?k+'|'+[.85,4.55,9.95,12,15,F1].filter(c=>p>=c).length:SITE+'|'+s.yer+'|'+(s.yer==='gorev'?s.sah:'');if(gecis&&anah!==gecis&&snap&&t>.5)mixT=1;gecis=anah;u.uMix.value=smooth(clamp(mixT));mixT=Math.max(0,mixT-dt/.9);
     u.uVin.value=gor?.18:.45;bloom.strength=F?(k==='hangar'?.1:hero?.25:.36):gor?(SITE==='ANKA3'||SITE==='KAAN'?.26:.14):.12;
-    comp.render();if(mixT<=0&&snap&&++snapN%5===0)ren.copyFramebufferToTexture(_z,snap); // geçiş için son kare: her 5 karede bir yeter
+    if(anah0!==gecis){anah0=gecis;kareNo=0}golge();comp.render();if(mixT<=0&&snap&&++snapN%(kademe?12:5)===0)ren.copyFramebufferToTexture(_z,snap); // geçiş için son kare: her 5 karede bir yeter
     // arayüz
     const ti=hero&&introT>(F?1:.55)?1-smooth(seg(p,.15,.6)):0,h=$('#hero');h.style.opacity=ti;h.style.visibility=ti>0?'visible':'hidden';h.classList.toggle('in',introT>(F?1.05:.6));
     for(const q of PAN){const o=win(p,q.a,q.b,.22);q.el.style.opacity=o;q.el.style.visibility=o>.01?'visible':'hidden';q.el.style.setProperty('--y',(1-o)*(p<(q.a+q.b)/2?26:-26)+'px')}
@@ -225,13 +231,26 @@ async function boot(){
     let c=0;CH.forEach((a,i)=>{if(p>=a[0])c=i});
     if(c+''!==ci0){ci0=c+'';ci=c;[...$('#nav').children].forEach((b,i)=>b.setAttribute('aria-current',i===c));$('#next').textContent=c===0?'Aşağı kaydır':c<CH.length-1?CH[c+1][1]:'Başa dön'}
     $('#foot').style.opacity=introT>1.3||p>.5?1:0;
-    if(Q.has('bench')){const b=new Uint8Array(4);gl.readPixels(0,0,1,1,gl.RGBA,gl.UNSIGNED_BYTE,b);const a=performance.now();for(let i=0;i<30;i++){if(F)ciz(s,p,t+i/60,asp);else s.site(SITE,p,t+i/60,asp,9,DETAY[SITE].o);comp.render();gl.readPixels(0,0,1,1,gl.RGBA,gl.UNSIGNED_BYTE,b)}window.BENCH=['p='+p,((performance.now()-a)/30).toFixed(1)+'ms',ren.info.render.calls,W+'x'+H+'@'+pr,gl.getParameter(gl.RENDERER)];return}
+    if(Q.has('bench')&&introT>=9&&(F||s.ready)){if(window.BENCH)return;const b=new Uint8Array(4),ara=()=>new Promise(r=>setTimeout(r,0));
+      const c=()=>{if(F)ciz(s,p,t,asp);else s.site(SITE,p,t,asp,9,DETAY[SITE].o);golge();comp.render();gl.readPixels(0,0,1,1,gl.RGBA,gl.UNSIGNED_BYTE,b)};
+      const N=()=>{},V=[['tam',N,N]],gor=o=>{let h=[];return[()=>{h=[];o.traverse(q=>{h.push([q,q.layers.mask]);q.layers.mask=0})},()=>h.forEach(([q,m])=>q.layers.mask=m)]};
+      const be=bloom.enabled;V.push(['parlama yok',()=>bloom.enabled=false,()=>bloom.enabled=be],['golge yok',()=>kareNo=1e6+1,()=>kareNo=1],['bos',()=>comp.render=()=>{ren.setRenderTarget(null);ren.clear()},()=>delete comp.render]);
+      const gl0=s.scene.children.filter(o=>o.visible&&!o.isLight).map(o=>{let n=0;o.traverseVisible(q=>{if(q.isMesh)n+=(q.geometry.index||q.geometry.attributes.position).count/3});return[o,n]}).filter(x=>x[1]).sort((a,b)=>b[1]-a[1]);
+      for(const[o,n]of gl0.slice(0,5).concat(gl0.slice(5).filter(x=>x[0].material&&x[0].material.type==='ShaderMaterial').slice(0,3)))V.push(['-'+(o.name||o.material?.type||o.type)+' '+(n|0),...gor(o)]);const sm=v=>()=>{for(const r of[comp.renderTarget1,comp.renderTarget2])if(r.samples!==v){r.samples=v;r.dispose()}},ms=comp.renderTarget1.samples,x0=()=>s.scene.visible=false,x1=()=>s.scene.visible=true,ge=()=>{grade.enabled=false},ga=()=>{grade.enabled=true};
+      V.push(['kenar 0',sm(0),sm(ms)],['bos+kenar 0',()=>{x0();sm(0)()},()=>{x1();sm(ms)()}],['bos, son gecis yok',()=>{x0();ge();rp.renderToScreen=false},()=>{x1();ga()}],['bos, prev yok',()=>{x0();grade.uniforms.uPrev.value=null},()=>{x1();grade.uniforms.uPrev.value=snap}]);V.push(['-hepsi',()=>s.scene.visible=false,()=>s.scene.visible=true]);
+      const R=V.map(()=>[]);window.BENCH=[[p,W+'x'+H+'@'+pr,'hafif '+kademe,'ms '+comp.renderTarget1.samples]];
+      (async()=>{for(let i=0;i<30;i++)c();for(let r=0;r<11;r++){for(let i=0;i<V.length;i++){V[i][1]();c();const a=performance.now();c();c();c();R[i].push((performance.now()-a)/3);V[i][2]()}await ara()}
+        V.forEach((v,i)=>{const q=R[i].sort((a,b)=>a-b);window.BENCH.push([v[0],q[5].toFixed(1),'en iyi '+q[0].toFixed(1)])});window.BENCH.push(['son'])})();return}
     if(done())return;tune(dt);
     requestAnimationFrame(frame);
   };
   $('#foot').onclick=()=>go(ci<CH.length-1?CH[ci+1][2]:0);
   $('#logo').onclick=e=>{e.preventDefault();if(SITE)siteAc(null)};
   siteMetin();unit();if(SITE)scrollTo({top:(dbg??0)*VH,behavior:'instant'});
+  // ilk karede görünecek her şey hep birlikte ve sayfayı kilitlemeden derlenir
+  if(dbg===null&&!Q.has('fly')&&!f16Site){const s=A.filo,sn=innerWidth/innerHeight;if(SITE)s.site(SITE,0,0,sn,0,DETAY[SITE].o);else s.secim(sel,0,sn,0);s.scene.updateMatrixWorld();s.camera.updateMatrixWorld();ren.setRenderTarget(comp.renderTarget1);const j=ren.compileAsync(s.scene,s.camera);ren.setRenderTarget(null);await Promise.race([j.catch(()=>{}),new Promise(r=>setTimeout(r,15000))]);s.yenile()}
+  // hangarda diğer uçaklar boyaları ve ekran kartı kodları hazır olunca görünür, o sırada F-16 akıcı döner
+  if(!SITE&&dbg===null){const s=A.filo;s.gizli=true;sira=(async()=>{await s.load;for(let i=0;i<8;i++){s.prep(i);await idle()}ren.setRenderTarget(comp.renderTarget1);const j=ren.compileAsync(s.scene,s.camera);ren.setRenderTarget(null);await Promise.race([j,new Promise(r=>setTimeout(r,20000))]);for(const x of texs(s.scene))if(!hot.has(x)){hot.add(x);ren.initTexture(x);await idle()}})().catch(console.warn).finally(()=>s.gizli=false)}
   document.body.classList.add('ready');last=performance.now();
   if(Q.has('fly')){enter(Q.get('ucak')||undefined);window.FL=FL;if(+Q.get('fly')>0){FL.debug(+Q.get('fly'));if(Q.has('v')){FL.toggleView();FL.cockpit.load.then(()=>{frames=0;frame()})}$('#flyMsg').hidden=true;if(Q.has('v'))return}}
   frame();
