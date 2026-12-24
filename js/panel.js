@@ -1,11 +1,11 @@
 // Gövdeye panel çizgileri, perçin sıraları, kir ve yıpranma: modelin kendi koordinatında çizilir
 export function panelle(m){
-  m.customProgramCacheKey=()=>'panel4';
+  m.customProgramCacheKey=()=>'panel5';
   m.onBeforeCompile=s=>{
     s.vertexShader=s.vertexShader.replace('#include <common>','#include <common>\nvarying vec3 vLp;').replace('#include <begin_vertex>','#include <begin_vertex>\nvLp=position;');
     s.fragmentShader=s.fragmentShader.replace('#include <common>',`#include <common>
 varying vec3 vLp;
-float ph(float n){return fract(sin(n*91.7)*43758.55);}
+float ph(float n){n=fract(n*.1031);n*=n+33.33;n*=n+n;return fract(n);}
 float pn(vec3 p){vec3 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);float n=dot(i,vec3(1.,57.,113.));
  return mix(mix(mix(ph(n),ph(n+1.),f.x),mix(ph(n+57.),ph(n+58.),f.x),f.y),mix(mix(ph(n+113.),ph(n+114.),f.x),mix(ph(n+170.),ph(n+171.),f.x),f.y),f.z);}
 float cizgi(float x,float s,float w){float d=abs(fract(x/s+.5)-.5)*s,a=fwidth(x)*.9;return (1.-smoothstep(w,w+a,d))*(1.-smoothstep(.006,.03,a));}
