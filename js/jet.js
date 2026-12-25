@@ -2,7 +2,7 @@
 import {ac} from './kucuk.js';import {golgele} from './yuzey.js';
 import * as THREE from 'three';
 import {GLTFLoader} from '../vendor/examples/jsm/loaders/GLTFLoader.js';
-import {rng} from './util.js';
+import {rng,lerp,seg,smooth} from './util.js';import {tekerKur,tekerDon,topla,kutu} from './teker.js';
 
 // Atlas: 4000x5200, 200 px = 1 m. Blender/f16.py içindeki atlas() ile aynı düzen.
 const AW=4000,AH=5200;
@@ -86,7 +86,7 @@ let proto,ilkMap,simdi;
 export function f16Kapla(low,sk){let b;proto.traverse(o=>{if(o.isMesh&&o.material.name==='Body')b=o.material});ilkMap??=b.map;const x=sk?atlas(low?.4:.6,false,sk):ilkMap;b.map=x;b.roughness=sk?.pr??.60;b.metalness=sk?.mt??0;if(simdi&&simdi!==ilkMap)simdi.dispose();simdi=x}
 export const f16Kaynak=()=>proto;
 export async function loadJet(low,onProgress){
-  const gltf=await new GLTFLoader().loadAsync('assets/f16.glb?v=e25c0001',e=>e.total&&onProgress?.(e.loaded/e.total));
+  const gltf=await new GLTFLoader().loadAsync('assets/f16.glb?v=e26a0001',e=>e.total&&onProgress?.(e.loaded/e.total));
   proto=gltf.scene;ac(proto);
   const map=atlas(low?.5:.75,false),bumpMap=atlas(.5,true);
   const seen=new Set();
@@ -95,6 +95,12 @@ export async function loadJet(low,onProgress){
     if(/Store|Gear/.test(m.name))m.color.multiplyScalar(.7);if(m.name==='Glass'){m.onBeforeCompile=s=>{s.fragmentShader=s.fragmentShader.replace('#include <opaque_fragment>',`float fr=pow(1.-abs(dot(normalize(normal),normalize(vViewPosition))),2.6);outgoingLight+=vec3(.10,.065,.02)*(1.-fr)*.35;diffuseColor.a=clamp(mix(.34,.93,fr)+dot(outgoingLight,vec3(.22)),0.,.97);\n#include <opaque_fragment>`)};m.transparent=true;m.depthWrite=false;m.side=THREE.DoubleSide;m.envMapIntensity=2.2}
     if(m.name==='Nozzle'||m.name==='NozzleIn')m.side=THREE.DoubleSide});
   proto.traverse(o=>{if(o.isMesh&&o.material.name==='Glass'){o.castShadow=false;o.renderOrder=3}});
+  // iniş takımı: teker ve jantı aksta, bacaklar gövdeye bağlandıkları noktada, kapaklar menteşede toplanır
+  const G=proto.getObjectByName('Gear'),m=[...G.children],al=(re,s)=>m.filter(o=>re.test(o.name)&&(!s||Math.sign(kutu(o).getCenter(new THREE.Vector3()).x)===s));
+  const ust=(ad,l,f)=>{const b=new THREE.Box3();l.forEach(o=>b.union(kutu(o)));return topla(ad,G,f(b),l)};
+  const bn=al(/^(Strut|Wheel|Oleo)N|^LandingLight/);for(const s of[1,-1]){const st=al(/^StrutM/,s),w=al(/^WheelM/,s),b=kutu(st[0]);topla(s>0?'BacakL':'BacakR',G,new THREE.Vector3(s>0?b.min.x:b.max.x,b.max.y,(b.min.z+b.max.z)/2),[...st,...w]);ust(s>0?'KapakL':'KapakR',al(/^DoorM/,s),b=>new THREE.Vector3((b.min.x+b.max.x)/2,b.max.y,(b.min.z+b.max.z)/2))}
+  {const b=kutu(al(/^StrutN/)[0]);topla('BacakN',G,new THREE.Vector3(0,b.max.y,(b.min.z+b.max.z)/2),bn);ust('KapakN',al(/^DoorN/),b=>new THREE.Vector3((b.min.x+b.max.x)/2,b.max.y,(b.min.z+b.max.z)/2))}
+  tekerKur(G,o=>o.parent.children.find(h=>/_hub/.test(h.name)));
 }
 
 export const flameMat=()=>new THREE.ShaderMaterial({transparent:true,depthWrite:false,side:THREE.DoubleSide,blending:THREE.AdditiveBlending,uniforms:{uT:{value:0},uP:{value:0}},
@@ -108,6 +114,10 @@ export function makeJet({gear=true,tanks=true,bombs=true,flame=false}={}){
   const root=proto.clone(true),n={};root.traverse(o=>{if(o.name)n[o.name]??=o});
   n.Gear.visible=gear;n.Tanks.visible=tanks;n.Bombs.visible=bombs;
   const jet=new THREE.Group();jet.add(root);jet.n=n;
+  const tk=[];n.Gear.traverse(o=>{if(/^Teker/.test(o.name))tk.push(o)});jet.don=y=>tekerDon(tk,y);
+  const P=['BacakN','BacakL','BacakR','KapakN','KapakL','KapakR'].map(k=>[k,n[k],n[k].position.y]);
+  // v 0 açık, 1 toplu: burun tekeri geriye, ana tekerler öne ve içe toplanır, kapaklar kapanır
+  jet.takim=v=>{const k=smooth(seg(v,.3,.95));n.Gear.visible=v<.98;for(const[ad,o,y]of P){if(ad[0]==='K'){o.scale.y=1-.94*smooth(seg(v,.45,.95));continue}const bn=ad==='BacakN';o.rotation.x=(bn?1.5:-1.35)*v;o.position.y=y+k*(bn?.3:.3);o.scale.set(lerp(1,bn?.8:.15,k),lerp(1,bn?.75:.6,k),lerp(1,.35,k))}};
   if(flame){
     const burner=n.Burner.material.clone();n.Burner.material=burner;burner.emissive.set('#ff5a14');
     const mk=(r0,r1,L)=>{const g=new THREE.CylinderGeometry(r0,r1,L,32,24,true);g.translate(0,-L/2,0);return g};
