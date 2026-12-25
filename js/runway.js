@@ -68,9 +68,9 @@ export function runway(low){
     // p: 1 -> 4.6
     const z=p<2?lerp(-230,0,out3(seg(p,.8,2.05))):keys(p,[[2,0],[2.9,9]])+900*Math.pow(seg(p,2.85,4.5),2.5);
     const lift=seg(p,3.55,4.5),y=1.92+150*Math.pow(lift,2.3),pitch=smooth(seg(p,3.4,3.75))*.2+smooth(seg(p,3.75,4.3))*.2;
-    jet.position.set(0,y-Math.sin(pitch)*1.2*(1-lift),-z);jet.rotation.set(-pitch,Math.PI,0,'YXZ');
+    jet.position.set(0,y+(1.59*(Math.cos(pitch)-1)+1.55*Math.sin(pitch))*(1-lift),-z);jet.rotation.set(-pitch,Math.PI,0,'YXZ');
     const burn=smooth(seg(p,2.85,3.1));jet.burn(burn,t);
-        jet.n.Gear.scale.y=1-smooth(seg(p,3.95,4.25));jet.n.Gear.visible=p<4.25;
+        jet.takim(smooth(seg(p,3.9,4.3)));jet.don(z);
     const sh=burn*(1-lift)*.05,n=(a)=>Math.sin(t*a)*Math.sin(t*a*1.7+1);
     const c=keys(p,[[.8,[31,3.2,22]],[2.0,[17.5,2.7,13.5]],[2.9,[15.5,2.2,17]],[3.35,[13,2.0,26]],[3.9,[17,3,250]],[4.5,[24,16,520]]]);
     const wide=asp<1?1.45:1;cam.position.set(c[0]*wide+n(31)*sh,c[1]+n(37)*sh,-c[2]);
