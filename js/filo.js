@@ -1,7 +1,7 @@
 // Türk uçakları: sekiz ayrı model, sekiz ayrı sahne. Tek gök kubbe ve tek zemin gölgelendiricisi her uçakta başka ayarlanır.
 import * as THREE from 'three';
 import {GLTFLoader} from '../vendor/examples/jsm/loaders/GLTFLoader.js';import {mergeGeometries} from '../vendor/examples/jsm/utils/BufferGeometryUtils.js';
-import {ac} from './kucuk.js';import {panelle} from './panel.js';import {pilotla} from './pilot.js';import {golgele} from './yuzey.js';import {tekerKur,tekerDon,kutu} from './teker.js';
+import {ac} from './kucuk.js';import {panelle} from './panel.js';import {pilotla} from './pilot.js';import {golgele} from './yuzey.js';import {golgeAlan} from './golge.js';import {tekerKur,tekerDon,kutu} from './teker.js';
 import {flameMat,moonStar,roundel,makeJet} from './jet.js';
 import {clamp,lerp,seg,smooth,keys,rng,glows,starList,canvasTex} from './util.js';
 
@@ -109,7 +109,7 @@ export function filo(low){
   // kopya: aynı geometri ve boya, ayrı düğümler (kol uçuşu ve "Sen uçur" için)
   const kopyala=k=>{const c=paket(A[k].r.clone(true)),o2=[];c.r.traverse(o=>o2.push(o));let i=0;A[k].r.traverse(o=>{const d=o2[i++].userData;d.p0=o.userData.p0.clone();d.q0=o.userData.q0.clone();d.v0=o.userData.v0});sifirla(c);alev(c);api.prep(SIRA.indexOf(k));return c};
   const es=k=>{if(!ES[k]){ES[k]=kopyala(k);S.add(ES[k].g)}ES[k].g.visible=true;takim(ES[k],1);return ES[k]};
-  api.load=new GLTFLoader().loadAsync('assets/filo.glb?v=e26a0001').then(gl=>{const root=gl.scene;ac(root);
+  api.load=new GLTFLoader().loadAsync('assets/filo.glb?v=e30a0001').then(gl=>{const root=gl.scene;ac(root);
     root.traverse(o=>{if(!o.isMesh)return;const m=o.material;o.castShadow=o.receiveShadow=true;mats.add(m);if(m.userData.e===undefined)m.userData.e=1;
       if(m.name==='Glass'){o.castShadow=false;o.renderOrder=3;m.transparent=true;m.opacity=.45;m.depthWrite=false;m.side=THREE.DoubleSide;m.userData.e=2.4}
       if(m.name==='Disc'){o.castShadow=o.receiveShadow=false;o.renderOrder=4;m.transparent=true;m.depthWrite=false;m.side=THREE.DoubleSide;m.opacity=.13}
@@ -488,7 +488,7 @@ export function filo(low){
     for(const m of mats)m.envMapIntensity=m.userData.e*1.05;if(k&&k!=='*'){const g=obj(k);if(g){durus(k);g.visible=true}}
     if(k==='*')for(const n of SIRA)if(A[n]){durus(n);A[n].g.visible=false}}; // başka sahneden dönen uçak hangarda yine park hâlinde dursun
   // hangar ışıkları: ana ışık, arkadan çizgi ışık, zemin
-  const vitIsik=(T,a,b,c)=>{sun.intensity=2.8*a;dolgu.intensity=1.7*b;hemi.intensity=.32*Math.max(a,.15);YU.uL.value=c;YU.uYan.value=c;sun.target.position.copy(T);sun.position.copy(T).add(_v.set(9,20,15));dolgu.position.set(T.x-12,T.y+7,T.z-16);golge.position.x=T.x;golge.position.z=T.z;YU.uCx.value.set(T.x,T.z);yer.position.set(T.x,0,T.z);tavan.position.set(T.x,0,T.z);YU.uEye.value.copy(cam.position)};
+  const vitIsik=(T,a,b,c,r,m=T)=>{sun.intensity=2.8*a;dolgu.intensity=1.7*b;hemi.intensity=.32*Math.max(a,.15);YU.uL.value=c;YU.uYan.value=c;golgeAlan(sun,r);sun.target.position.copy(m);sun.position.copy(m).add(_v.set(9,20,15));dolgu.position.set(T.x-12,T.y+7,T.z-16);golge.position.x=T.x;golge.position.z=T.z;YU.uCx.value.set(T.x,T.z);yer.position.set(T.x,0,T.z);tavan.position.set(T.x,0,T.z);YU.uEye.value.copy(cam.position)};
   const yanSon=(x,t0)=>x<t0?0:x<t0+.03?1:x<t0+.06?.12:x<t0+.1?.9:x<t0+.13?.3:1; // floresan gibi titreyerek yanar
   const ciftKum=(a,t,k)=>{if(!a||!k)return;kum(a,.32*k*Math.sin(t*2.1),.35*k*(.5+.5*Math.sin(t*.8)),.26*k*Math.sin(t*1.6+1),.3*k*Math.sin(t*1.2+2))};
   const isiklar=t=>{const bl=(t%1.3<.07||(t+.22)%1.3<.06)?(gece?9:5):.15;for(const m of BEA)m.emissiveIntensity=bl;for(const m of FORM)m.emissiveIntensity=gece?1.8:.15};
@@ -501,7 +501,7 @@ export function filo(low){
       if(k==='F16')f16.burn(0,t);else{const a=A[k];if(a.prop.length)pervane(a,0,dt);if(a.n.Goz)a.n.Goz.rotation.y=.5*Math.sin(t*.6+i)}});
     const i0=clamp(Math.floor(pv),0,LISTE.length-1),i1=Math.min(i0+1,LISTE.length-1),f=pv-i0,ra=k=>obj(k)?olcu(k):{R:7.5,c:V(0,0,0),y:2},A0=ra(LISTE[i0]),B0=ra(LISTE[i1]),R=lerp(A0.R,B0.R,f);
     _t.set(pv*SP,lerp(A0.c.y+A0.y,B0.c.y+B0.y,f)*.85,0);kamera(_t,.62+.06*Math.sin(t*.17),.12+.02*Math.sin(t*.23),R*(tel?3.3:2.05)+2,tel?40:30,tel?0:.13,tel?.2:.16,asp);
-    vitIsik(_t,1,1,1);isiklar(t);gece=0;return 0};
+    vitIsik(_t,1,1,1,Math.min(26,R*1.12+Math.abs(pv-ci)*SP));isiklar(t);gece=0;return 0};
 
   // ---------------------------------------------------------------- uçağın kendi sitesi
   const HS={},hsKey={};
@@ -527,7 +527,7 @@ export function filo(low){
     const dal=0,sx=tel?0:q[4];kamera(T,q[0]+.02*Math.sin(t*.21),q[1]+.012*Math.sin(t*.27),q[2]*o.R*(tel?1.55:1),q[3]+(tel?12:0),sx,tel?(p<TL.muh?.14:.2):-.02,asp);
     if(dal>0){cam.position.y+=dal*o.R*.5;cam.fov+=dal*14}
     // ışıklar: girişte sırayla yanar
-    vitIsik(T,1,1,1);
+    vitIsik(T,1,1,1,o.R*1.12,zv.set(0,o.c.y+o.y,0));
     // girişte kontrol yüzeyleri test edilir, sonda motor çalışır
     const son_=smooth(seg(p,TL.son-.1,TL.son+.5)),test=p<TL.muh?smooth(seg(p,G0+.15,G0+.45))*(1-seg(p,G0+.9,G0+1.4)):son_;
     a.ail=a.flap=a.el=a.rud=0;kum(a,0,0,0,0);ciftKum(a,t,test);
@@ -547,7 +547,7 @@ export function filo(low){
     if(son!==anah){kur(k,E[1]);son=anah;api.mode=api.kilit=api.uzak=api.parla=0}
     api.hud=E[2](a,u,t,asp<1?1.75:1,dt);oto(a,dt);tekerDon(a.tk,offZ+a.g.position.z);
     const P=a.g.position;U.uT.value=t;U.uSun.value.copy(yon);G.uOff.value.set(offX,offZ);G.uEye.value.copy(cam.position);dome.position.copy(cam.position);stars.position.copy(cam.position);zemin.position.x=cam.position.x;zemin.position.z=cam.position.z;
-    const ic=k==='TB2'&&alan.visible&&!a.g.visible;sun.target.position.copy(ic?zv.set(0,0,0):P);sun.position.copy(sun.target.position).addScaledVector(yon,70);golge.position.x=P.x;golge.position.z=P.z;dag.position.x=cam.position.x;dag.position.z=cam.position.z;
+    const ic=k==='TB2'&&alan.visible&&!a.g.visible;golgeAlan(sun,ic?15:Math.min(15,Math.max(...a.r.userData.a.slice(0,2))*.6+.5));sun.target.position.copy(ic?zv.set(0,0,0):P);sun.position.copy(sun.target.position).addScaledVector(yon,70);golge.position.x=P.x;golge.position.z=P.z;dag.position.x=cam.position.x;dag.position.z=cam.position.z;
     for(const p of patlar)if(p.visible)p.quaternion.copy(cam.quaternion);
     const bl=(t%1.3<.07||(t+.22)%1.3<.06)?(gece?9:5):.15;for(const m of BEA)m.emissiveIntensity=bl;for(const m of FORM)m.emissiveIntensity=gece?1.8:.15;
     // yazı paneline yer aç: uçak geniş ekranda sağa, telefonda yukarı kayar

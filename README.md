@@ -58,3 +58,5 @@ Kaynak `js/oyun/` içinde: `dunya.js` arazi ve gökyüzü, `ucus.js` uçuş ve y
 - `js/yuzey.js` köşe gölgesini ışığa uygular, `js/ortam.js` yansıma ortamlarını kurar, `js/parla.js` hafif parlama ve dar görüntü tamponu.
 - Hız ölçümü: `/?site=KAAN&p=8.8&bench` sonucu `window.BENCH`, gölgelendirici hatalarını görmek için `?hata`.
 - Asıl hedef dahili (Intel) ekran kartıdır; tarayıcılar çoğu dizüstünde onu kullanır.
+- `js/kalite.js` görüntü kalitesini hıza göre ayarlar (site ve oyun ortak). Düşük ayar hiçbir zaman kaydedilmez, kenar yumuşatma kapanmaz. `?basamak=0..4` ile sabitlenir.
+- `js/golge.js` yumuşak gölge süzgeci; malzemelerden önce yüklenmeli.

@@ -7,7 +7,7 @@ export function studio(){
   const S=new THREE.Scene();S.background=new THREE.Color('#1d2221');const R=rng(5);
   const jet=makeJet({gear:false,flame:true}),piv=new THREE.Group();piv.add(jet);S.add(piv);
   const k=new THREE.DirectionalLight('#fff0d8',2.1),r=new THREE.DirectionalLight('#ffc88c',1.5),b=new THREE.DirectionalLight('#86a5d8',.9);S.add(k,r,b);
-  k.castShadow=true;k.shadow.mapSize.set(2048,2048);Object.assign(k.shadow.camera,{left:-10,right:10,top:10,bottom:-10,near:1,far:70});k.shadow.normalBias=.03;k.shadow.bias=-.0004;
+  k.castShadow=true;k.shadow.mapSize.set(2048,2048);Object.assign(k.shadow.camera,{left:-10,right:10,top:10,bottom:-10,near:1,far:70});k.shadow.normalBias=.03;k.shadow.radius=3.4;k.shadow.bias=-.0004;
   // zemin (üstten bakış) ve duvar (yandan bakış)
   const bt=canvasTex(2048,2048,(g,w,h)=>{g.fillStyle='#666d69';g.fillRect(0,0,w,h);
     for(let i=0;i<9000;i++){const c=R()<.5?0:255;g.fillStyle=`rgba(${c},${c},${c},.028)`;g.fillRect(R()*w,R()*h,1+R()*4,1+R()*4)}

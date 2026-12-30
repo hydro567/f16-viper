@@ -56,7 +56,7 @@ export function runway(low){
 
   // aydınlatma
   S.add(new THREE.HemisphereLight('#5b76a8','#0b0c10',.5));
-  const moon=new THREE.DirectionalLight('#9db8ea',1.15);moon.castShadow=true;moon.shadow.mapSize.set(low?1024:2048,low?1024:2048);Object.assign(moon.shadow.camera,{left:-14,right:14,top:14,bottom:-14,near:1,far:120});moon.shadow.bias=-.0006;moon.shadow.normalBias=.04;S.add(moon,moon.target);
+  const moon=new THREE.DirectionalLight('#9db8ea',1.15);moon.castShadow=true;moon.shadow.mapSize.set(low?1024:2048,low?1024:2048);Object.assign(moon.shadow.camera,{left:-11,right:11,top:11,bottom:-11,near:1,far:150});moon.shadow.radius=3.2;moon.shadow.bias=-.0006;moon.shadow.normalBias=.04;S.add(moon,moon.target);
   const pools=[];for(let i=0;i<3;i++){const l=new THREE.SpotLight('#ffd9a6',3000,150,.82,.95,1.6);S.add(l,l.target);pools.push(l)}
   const jet=makeJet({flame:true});S.add(jet);
   const ll=new THREE.SpotLight('#ffe2b0',260,90,.30,.8,1.5);ll.position.set(0,-1.3,2.4);ll.target.position.set(0,-3.2,26);jet.add(ll,ll.target);
@@ -78,7 +78,7 @@ export function runway(low){
     const tx=keys(p,[[.8,-4],[2,3.2*side],[2.9,3*side],[3.4,0]]),tz=keys(p,[[.8,-16],[2,-4.6*side],[2.9,-3.6*side],[3.3,0]]);
     look.set(tx*.2,y-.1+keys(p,[[2,asp<1?-1.6:.35],[3.2,.6],[4.2,0]]),-z-tz);
     cam.lookAt(look);cam.fov=(asp<1?50:34)+keys(p,[[2.9,0],[3.6,9],[4.5,4]]);
-    moon.position.set(26,38,-z+22);moon.target.position.set(0,0,-z);
+    const my=jet.position.y;moon.position.set(26,38+my,-z+22);moon.target.position.set(0,my,-z);
     pools.forEach((l,i)=>{const bz=(Math.round(z/65)+i-1)*65;l.position.set(-60,21,-bz);l.target.position.set(-4,0,-bz-4);l.intensity=3000*(1-seg(Math.abs(bz-z),50,98))*(1-seg(z,280,420))});
   }};
 }
