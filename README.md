@@ -55,6 +55,8 @@ Kaynak `js/oyun/` içinde: `dunya.js` arazi ve gökyüzü, `bulut.js` hacimli bu
 
 ## Notlar
 - `tools/ao.py`: modellerin köşe gölgesini glb dosyasına yazar. `filo.glb` veya `f16.glb` yeniden üretilirse tekrar çalıştırılmalı.
+- `js/hat.js`, `js/panel.js`: panel çizgileri, perçinler, kapaklar ve kir. Ölçüler `hat.js` başındaki tabloda.
+- `js/egzoz.js`: yapraklı egzoz lülesi ve kabin camı.
 - `js/yuzey.js` köşe gölgesini ışığa uygular, `js/ortam.js` yansıma ortamlarını kurar, `js/parla.js` hafif parlama ve dar görüntü tamponu.
 - Hız ölçümü: `/?site=KAAN&p=8.8&bench` sonucu `window.BENCH`, gölgelendirici hatalarını görmek için `?hata`.
 - Asıl hedef dahili (Intel) ekran kartıdır; tarayıcılar çoğu dizüstünde onu kullanır.

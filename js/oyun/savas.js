@@ -32,7 +32,7 @@ export function parcacik(sc,low){
 const boyaliG=(g,c)=>{g=g.index?g.toNonIndexed():g.clone();for(const k in g.attributes)if(k!=='position'&&k!=='normal')g.deleteAttribute(k);const n=g.attributes.position.count,a=new Float32Array(n*3),q=new THREE.Color(c);for(let i=0;i<n;i++)a.set([q.r,q.g,q.b],i*3);g.setAttribute('color',new THREE.BufferAttribute(a,3));return g};
 export function tekParca(root,govde,serit){root.updateMatrixWorld(true);const inv=new THREE.Matrix4().copy(root.matrixWorld).invert(),L=[];
   root.traverse(o=>{if(!o.isMesh||!o.geometry.attributes.normal)return;for(let p=o;p&&p!==root;p=p.parent)if(/^(Gear|Tanks|Bombs|Suit|Pilot)/.test(p.name)||p.visible===false)return;const n=o.material.name||'';if(/Disc|Form|Beacon|Nav|Suit|Helmet|Visor/.test(n)||o.material.uniforms)return;
-    const g=boyaliG(o.geometry,/^Body/.test(n)?govde:/Glass/.test(n)?'#0a0d10':/Nozzle|Dark|Prop|Cockpit|Tire/.test(n)?'#15171a':'#3a3d40');g.applyMatrix4(m1.multiplyMatrices(inv,o.matrixWorld));
+    const g=boyaliG(o.geometry,/^Body/.test(n)?govde:/Glass/.test(n)?'#0a0d10':/Nozzle|Lule|Dark|Prop|Cockpit|Tire/.test(n)?'#15171a':'#3a3d40');g.applyMatrix4(m1.multiplyMatrices(inv,o.matrixWorld));
     if(/^Body/.test(n)&&serit){const p=g.attributes.position,c=g.attributes.color,s=new THREE.Color(serit);g.computeBoundingBox();for(let i=0;i<p.count;i++)if(Math.abs(p.getX(i))>3.6&&Math.abs(p.getX(i))<4.3)c.setXYZ(i,s.r,s.g,s.b)}L.push(g)});
   return mergeGeometries(L)}
 const kutu=(w,h,d,x,y,z,c,ry=0,rx=0)=>{const g=new THREE.BoxGeometry(w,h,d);g.rotateX(rx);g.rotateY(ry);g.translate(x,y,z);return boyaliG(g,c)},sil=(r,R2,h,x,y,z,c,n=14,rx=0,rz=0)=>{const g=new THREE.CylinderGeometry(r,R2,h,n);g.rotateX(rx);g.rotateZ(rz);g.translate(x,y,z);return boyaliG(g,c)};

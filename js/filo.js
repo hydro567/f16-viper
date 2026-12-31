@@ -1,7 +1,7 @@
 // Türk uçakları: sekiz ayrı model, sekiz ayrı sahne. Tek gök kubbe ve tek zemin gölgelendiricisi her uçakta başka ayarlanır.
 import * as THREE from 'three';
 import {GLTFLoader} from '../vendor/examples/jsm/loaders/GLTFLoader.js';import {mergeGeometries} from '../vendor/examples/jsm/utils/BufferGeometryUtils.js';
-import {ac} from './kucuk.js';import {panelle} from './panel.js';import {pilotla} from './pilot.js';import {golgele} from './yuzey.js';import {golgeAlan} from './golge.js';import {tekerKur,tekerDon,kutu} from './teker.js';
+import {ac} from './kucuk.js';import {panelle,yerYaz,eskit,kusak} from './panel.js';import {duzen,hatDoku,yarim} from './hat.js';import {egzozla,camla} from './egzoz.js';import {pilotla} from './pilot.js';import {golgele} from './yuzey.js';import {golgeAlan} from './golge.js';import {tekerKur,tekerDon,kutu} from './teker.js';
 import {flameMat,moonStar,roundel,makeJet} from './jet.js';
 import {clamp,lerp,seg,smooth,keys,rng,glows,starList,canvasTex} from './util.js';
 
@@ -15,14 +15,17 @@ const V=(x,y,z)=>new THREE.Vector3(x,y,z),C=c=>new THREE.Color(c);
 // hat: üstten görünen panel çizgileri [x, s], iki yana aynalanır. yan: [s, z, yazı, boy(m), renk]
 const BOYA={
   KAAN:{c:'#69737b',c2:'#535c64',hat:[[[2.4,9.6],[4.6,12.1],[6.8,14.4]],[[2.5,15.6],[6.6,14.75]],[[4.4,16.1],[4.5,15.1]],[[.75,8.6],[.95,9],[.75,9.4],[.95,9.8],[.75,10.2]],[[.5,7.6],[1.5,9.2],[1.6,13.6],[.8,17.8]],[[2.1,18.6],[4.2,20]]],enine:[1.9,3.2,7.6,11,14.2,16.6],fin:[16.7,2.2],fs:.95,yan:[[8.6,-.1,'KAAN',.62,'#cfd6da'],[16.6,1.25,'TUSAŞ',.34,'#2a3035']],ro:[4.7,14,.62],zik:1},
-  HURJET:{c:'#b9bfc3',c2:'#8d969c',serit:['#a81022',-.02,.10],hat:[[[1.3,6.4],[4.4,8.7]],[[1.2,9],[4.3,9.2]],[[2.8,9.1],[2.8,9.9]],[[.8,11.2],[2.2,12.6]]],enine:[1.5,2.4,6.6,7.8,9.2,10.6,11.8],fin:[11.7,2.0],fs:.9,yan:[[8.2,-.42,'HÜRJET',.42,'#20262b'],[11.6,1.25,'TUSAŞ',.28,'#20262b']],ro:[3.1,8.5,.42]},
-  HURKUS:{c:'#dcdedd',c2:'#c3c7c8',serit:['#a81022',-.12,.16],burun:['#a81022',1.05],hat:[[[.8,4.5],[4.7,4.75]],[[.8,5.45],[4.6,5.1]],[[2.7,5.35],[2.7,5.85]],[[.2,10.1],[2,10.2]]],enine:[1.1,1.9,2.6,6.5,7.6,8.8],fin:[10.1,1.6],fs:.7,yan:[[6.9,-.34,'HÜRKUŞ',.30,'#20262b']],ro:[3.6,4.75,.36]},
+  HURJET:{c:'#b4babe',c2:'#969ea3',serit:['#990c1e',-.02,.10],hat:[[[1.3,6.4],[4.4,8.7]],[[1.2,9],[4.3,9.2]],[[2.8,9.1],[2.8,9.9]],[[.8,11.2],[2.2,12.6]]],enine:[1.5,2.4,6.6,7.8,9.2,10.6,11.8],fin:[11.7,2.0],fs:.9,yan:[[8.2,-.42,'HÜRJET',.42,'#20262b'],[11.6,1.25,'TUSAŞ',.28,'#20262b']],ro:[3.1,8.5,.42]},
+  HURKUS:{c:'#cdd0d0',c2:'#bfc3c4',serit:['#990c1e',-.12,.16],burun:['#990c1e',1.05],hat:[[[.8,4.5],[4.7,4.75]],[[.8,5.45],[4.6,5.1]],[[2.7,5.35],[2.7,5.85]],[[.2,10.1],[2,10.2]]],enine:[1.1,1.9,2.6,6.5,7.6,8.8],fin:[10.1,1.6],fs:.7,yan:[[6.9,-.34,'HÜRKUŞ',.30,'#20262b']],ro:[3.6,4.75,.36]},
   KIZILELMA:{c:'#565d63',c2:'#444a50',hat:[[[1.9,8],[4.8,11.9]],[[1.6,12.2],[4.7,12.35]],[[3.2,9.6],[3.2,12.2]],[[.5,6],[1,7.4],[1,12]],[[.6,4],[.8,4.3],[.6,4.6],[.8,4.9],[.6,5.2]]],enine:[1.6,3,5.6,7.4,9.8,11.6],fin:[12.1,1.65],fs:.72,yan:[[7.6,.12,'KIZILELMA',.36,'#d9dee0']],elma:[5.1,.12,.26],ro:[3.2,11,.42],zik:1},
-  AKINCI:{c:'#c9ced1',c2:'#aab2b7',hat:[[[1,4.9],[9.6,4.95]],[[3.2,4.95],[3.2,5.4]],[[6,4.9],[6,5.3]],[[8,4.9],[8,5.2]],[[4.4,4.3],[4.4,5.3]],[[.5,10.4],[2,11.5]]],enine:[.7,1.6,3.2,4.6,6,7.4,8.8,10],fin:[11.1,1.75],fs:.62,yan:[[6.7,.22,'BAYRAKTAR AKINCI',.30,'#20262b']],ro:[5.2,4.7,.34]},
-  TB2:{c:'#cdd2d4',c2:'#b2b9bd',hat:[[[.7,2.85],[5.7,2.85]],[[2.2,2.85],[2.2,3.05]],[[4,2.85],[4,3]],[[3,2.3],[3,3]]],enine:[.5,1.2,1.9,2.7,3.3],fin:[6.05,.62],fs:.28,yan:[[2.0,.06,'BAYRAKTAR TB2',.17,'#20262b']],ro:[4.6,2.72,.17]},
+  AKINCI:{c:'#b5bbbf',c2:'#a2aaaf',hat:[[[1,4.9],[9.6,4.95]],[[3.2,4.95],[3.2,5.4]],[[6,4.9],[6,5.3]],[[8,4.9],[8,5.2]],[[4.4,4.3],[4.4,5.3]],[[.5,10.4],[2,11.5]]],enine:[.7,1.6,3.2,4.6,6,7.4,8.8,10],fin:[11.1,1.75],fs:.62,yan:[[6.7,.22,'BAYRAKTAR AKINCI',.30,'#20262b']],ro:[5.2,4.7,.34]},
+  TB2:{c:'#babfc2',c2:'#a8afb3',hat:[[[.7,2.85],[5.7,2.85]],[[2.2,2.85],[2.2,3.05]],[[4,2.85],[4,3]],[[3,2.3],[3,3]]],enine:[.5,1.2,1.9,2.7,3.3],fin:[6.05,.62],fs:.28,yan:[[2.0,.06,'BAYRAKTAR TB2',.17,'#20262b']],ro:[4.6,2.72,.17]},
   ANKA3:{c:'#4c545b',c2:'#3d444a',hat:[[[.3,.9],[6,5.4]],[[2.5,3.7],[6,5.95]],[[4,3.9],[3.9,5.2]],[[1.2,1.8],[1.2,5.6]],[[.8,2.1],[1,2.4],[.8,2.7],[1,3],[.8,3.3]]],enine:[1.2],fin:null,yan:[],ro:[3.9,4.1,.36],zik:1},
-  AKSUNGUR:{c:'#d5d8d8',c2:'#b9bfc1',hat:[[[.6,5.2],[11.7,4.98]],[[4,5.2],[4,5.6]],[[7,5.1],[7,5.45]],[[9.6,5.05],[9.6,5.3]],[[5.5,4.5],[5.5,5.5]]],enine:[.8,1.7,2.9,4,5.2,6.6],fin:[11.75,1.6],fs:.6,yan:[[2.75,-.06,'AKSUNGUR',.30,'#20262b'],[11.7,1.02,'TUSAŞ',.2,'#20262b']],ro:[7.6,4.95,.3]}};
+  AKSUNGUR:{c:'#bfc3c4',c2:'#adb3b6',hat:[[[.6,5.2],[11.7,4.98]],[[4,5.2],[4,5.6]],[[7,5.1],[7,5.45]],[[9.6,5.05],[9.6,5.3]],[[5.5,4.5],[5.5,5.5]]],enine:[.8,1.7,2.9,4,5.2,6.6],fin:[11.75,1.6],fs:.6,yan:[[2.75,-.06,'AKSUNGUR',.30,'#20262b'],[11.7,1.02,'TUSAŞ',.2,'#20262b']],ro:[7.6,4.95,.3]}};
 
+const DUZ={},duzenler=k=>DUZ[k]??=duzen(k);
+// panel haritasını uçağın boya atlasıyla aynı düzende yazar
+const hatYap=(k,[S,L,H,zt],w)=>{const W=Math.max(S,L)+1,Hc=L+1+2*H,M={ust:[(x,s)=>[S/2+.5-x,s+.5]],yan:[(s,z)=>[s+.5,L+1+zt-z],(s,z)=>[L+.5-s,L+1+H+zt-z]]},h=[];for(const[m,p,r]of duzenler(k).hat)for(const f of M[m])h.push([p.map(q=>f(...q)),r]);return{t:hatDoku(h,W,Hc,w),w:W,h:Hc}};
 function boya(name,[S,L,H,zt],w,sk){
   const b=sk?{...BOYA[name],serit:null,burun:null,...sk}:BOYA[name],W=Math.max(S,L)+1,Hc=L+1+2*H,k=w/W,R=rng(name.length*31+name.charCodeAt(0));
   return canvasTex(w,Math.round(Hc*k),g=>{
@@ -30,7 +33,7 @@ function boya(name,[S,L,H,zt],w,sk){
     g.fillStyle=b.c;g.fillRect(0,0,W,Hc);
     const line=(m,pts,wd=.018,a=.5)=>{g.strokeStyle=`rgba(16,20,24,${a})`;g.lineWidth=Math.max(wd,1.15/k);g.beginPath();pts.forEach((p,i)=>g[i?'lineTo':'moveTo'](...m(...p)));g.stroke()};
     // panel ton farkları, boya dalgası, akış yönünde kir
-    for(let i=0;i<150;i++){const x=R()*W,y=R()*(L+1),a=.02+.05*R();g.fillStyle=R()<.5?`rgba(255,255,255,${a})`:`rgba(0,0,0,${a})`;g.fillRect(x,y,.3+R()*1.2,.3+R()*1)}
+    const HR={ust:[top],yan:[left,right]},D=duzenler(name);for(const[m,p,t]of D.pan)for(const h of HR[m]){g.fillStyle=t>0?`rgba(255,255,255,${t})`:`rgba(0,0,0,${-t})`;g.beginPath();p.forEach((q,i)=>g[i?'lineTo':'moveTo'](...h(...q)));g.fill()}
     for(let i=0;i<900;i++){const x=R()*W,y=R()*Hc,r=.1+R()*.8,q=g.createRadialGradient(x,y,0,x,y,r),c=R()<.5?'255,255,255':'0,0,0';q.addColorStop(0,`rgba(${c},${.015+.035*R()})`);q.addColorStop(1,`rgba(${c},0)`);g.fillStyle=q;g.fillRect(x-r,y-r,2*r,2*r)}
     for(let i=0;i<420;i++){const t=R()<.6,x=R()*W,y=t?R()*L:L+1+R()*2*H,l=.2+R()*1.3,a=.04+.10*R(),d=t?0:(y<L+1+H?l:-l),q=g.createLinearGradient(x,y,x+d,t?y+l:y);q.addColorStop(0,`rgba(24,22,20,${a})`);q.addColorStop(1,'rgba(24,22,20,0)');g.fillStyle=q;t?g.fillRect(x,y,.012+R()*.04,l):g.fillRect(Math.min(x,x+d),y,l,.012+R()*.035)}
     // üst sırt koyu ton
@@ -41,9 +44,9 @@ function boya(name,[S,L,H,zt],w,sk){
     // çizgiler artık panel.js ile gövdeye düz çiziliyor; dokuda yamuk görünüyordu
     // işaretler
     for(const m of[left,right]){
-      if(b.fin){const[a,c]=m(...b.fin),w2=b.fs,h=w2*.66;g.save();g.translate(a,c);g.fillStyle='#b5081c';g.fillRect(-w2/2,-h/2,w2,h);moonStar(g,-w2*.05,0,w2*.18,'#fff','#b5081c');g.restore()}
+      if(b.fin){const[a,c]=m(...b.fin),w2=b.fs,h=w2*.66;g.save();g.translate(a,c);g.fillStyle='#a1061a';g.fillRect(-w2/2,-h/2,w2,h);moonStar(g,-w2*.05,0,w2*.18,'#fff','#a1061a');g.restore()}
       for(const[s,z,t,px,c]of b.yan){g.save();g.translate(...m(s,z));g.fillStyle=b.yazi||c;g.font=`700 100px "Arial Narrow",Arial,sans-serif`;g.scale(px/100,px/100);g.textAlign='center';g.textBaseline='middle';g.fillText(t,0,0);g.restore()}
-      if(b.elma){const[a,c]=m(b.elma[0],b.elma[1]),r=b.elma[2];g.fillStyle='#b5081c';g.beginPath();g.arc(a-r*.28,c,r*.62,0,7);g.arc(a+r*.28,c,r*.62,0,7);g.fill();g.strokeStyle='#b5081c';g.lineWidth=r*.16;g.beginPath();g.moveTo(a,c-r*.4);g.lineTo(a+r*.18,c-r*1.05);g.stroke()}
+      if(b.elma){const[a,c]=m(b.elma[0],b.elma[1]),r=b.elma[2];g.fillStyle='#a1061a';g.beginPath();g.arc(a-r*.28,c,r*.62,0,7);g.arc(a+r*.28,c,r*.62,0,7);g.fill();g.strokeStyle='#a1061a';g.lineWidth=r*.16;g.beginPath();g.moveTo(a,c-r*.4);g.lineTo(a+r*.18,c-r*1.05);g.stroke()}
     }
     for(const s of[1,-1])roundel(g,top(s*b.ro[0],b.ro[1]),b.ro[2]);
   });
@@ -109,18 +112,18 @@ export function filo(low){
   // kopya: aynı geometri ve boya, ayrı düğümler (kol uçuşu ve "Sen uçur" için)
   const kopyala=k=>{const c=paket(A[k].r.clone(true)),o2=[];c.r.traverse(o=>o2.push(o));let i=0;A[k].r.traverse(o=>{const d=o2[i++].userData;d.p0=o.userData.p0.clone();d.q0=o.userData.q0.clone();d.v0=o.userData.v0});sifirla(c);alev(c);api.prep(SIRA.indexOf(k));return c};
   const es=k=>{if(!ES[k]){ES[k]=kopyala(k);S.add(ES[k].g)}ES[k].g.visible=true;takim(ES[k],1);return ES[k]};
-  api.load=new GLTFLoader().loadAsync('assets/filo.glb?v=e31a0001').then(gl=>{const root=gl.scene;ac(root);
+  api.load=new GLTFLoader().loadAsync('assets/filo.glb?v=e32a0001').then(gl=>{const root=gl.scene;ac(root);
     root.traverse(o=>{if(!o.isMesh)return;const m=o.material;o.castShadow=o.receiveShadow=true;mats.add(m);if(m.userData.e===undefined)m.userData.e=1;
-      if(m.name==='Glass'){o.castShadow=false;o.renderOrder=3;m.transparent=true;m.opacity=.45;m.depthWrite=false;m.side=THREE.DoubleSide;m.userData.e=2.4}
+      if(m.name==='Glass'){o.castShadow=false;o.renderOrder=3;m.transparent=true;camla(m)}
       if(m.name==='Disc'){o.castShadow=o.receiveShadow=false;o.renderOrder=4;m.transparent=true;m.depthWrite=false;m.side=THREE.DoubleSide;m.opacity=.13}
       if(/^Nozzle/.test(m.name))m.side=THREE.DoubleSide;if(m.name==='Dark'||m.name==='Cockpit'||m.name==='Tub')m.side=THREE.DoubleSide;if(/^Nav|Beacon|Form/.test(m.name))o.castShadow=false});
-    for(const m of mats){if(/^Body_/.test(m.name))panelle(m);if(!/Glass|Disc|Nav|Beacon|Form|Burner|Window/.test(m.name))golgele(m);if(/Missile|Store|White|Gear/.test(m.name))m.color.multiplyScalar(.7);if(m.name==='Beacon')BEA.push(m);if(m.name==='Form')FORM.push(m)}
-    [...root.children].forEach(r=>{tekerKur(r);pilotla(r);const a=A[r.name]=paket(r);S.add(a.g);alev(a)});
+    for(const m of mats){if(/^Body_/.test(m.name))panelle(m);else if(/^(Missile|Store|White|Gear)$/.test(m.name))eskit(m);if(!/Glass|Disc|Nav|Beacon|Form|Burner|Window/.test(m.name))golgele(m);if(/Missile|Store|White|Gear/.test(m.name))m.color.multiplyScalar(m.name==='Missile'?.52:.58);if(m.name==='Beacon')BEA.push(m);if(m.name==='Form')FORM.push(m)}
+    [...root.children].forEach(r=>{if(r.userData.a)yerYaz(r,r.userData.a[4],yarim(r.name),r.userData.a[1]*.66);kusak(r);egzozla(r);tekerKur(r,null,1);pilotla(r);const a=A[r.name]=paket(r);S.add(a.g);alev(a)});
     gemiYazi();api.ready=true;return api});
   // oyun: kaplama değiştir (sk yoksa fabrika boyası)
   api.kapla=(k,sk)=>{api.prep(SIRA.indexOf(k));const a=A[k],e=a.kap;const x=sk?boya(k,a.r.userData.a,low?1024:2048,sk):a.tex;x.flipY=false;a.r.traverse(o=>{if(o.isMesh&&/^Body/.test(o.material.name)){o.material.map=x;o.material.roughness=sk?.pr??.58;o.material.metalness=sk?.mt??0}});if(e&&e!==a.tex)e.dispose();a.kap=x};
   api.kaynak=k=>A[k];
-  api.prep=i=>{const k=SIRA[i],a=A[k];if(a.tex)return;a.tex=boya(k,a.r.userData.a,low?1024:2048);a.tex.flipY=false;a.r.traverse(o=>{if(o.isMesh&&/^Body/.test(o.material.name)){o.material.map=a.tex;o.material.color.setScalar(.66);o.material.roughness=.58;o.material.metalness=0;o.material.needsUpdate=true}})};
+  api.prep=i=>{const k=SIRA[i],a=A[k];if(a.tex)return;a.tex=boya(k,a.r.userData.a,low?1024:2048);a.tex.flipY=false;const hd=hatYap(k,a.r.userData.a,low?1024:2048),zk=/KAAN|KIZIL|ANKA/.test(k)?1:0;a.r.traverse(o=>{if(o.isMesh&&/^Body/.test(o.material.name)){o.material.map=a.tex;const u=o.material.userData.hat;if(u){u.tHat.value=hd.t;u.uHat.value=[hd.w,hd.h,zk];const[S,L,H,zt]=a.r.userData.a;u.uAt.value=[S/2+.5,.5,L+1+zt,L+.5];u.uAl.value=[L+1+H+zt,0,-1,0]}o.material.color.setScalar(.60);o.material.roughness=.58;o.material.metalness=0;o.material.needsUpdate=true}})};
   function gemiYazi(){const d=canvasTex(512,low?2048:3696,(g,w,h)=>{const k=w/32,R=rng(3);g.scale(k,h/231);g.fillStyle='#33373b';g.fillRect(0,0,32,231);for(let i=0;i<2600;i++){g.fillStyle=`rgba(${R()<.5?'0,0,0':'170,175,180'},${.03+.06*R()})`;g.fillRect(R()*32,R()*231,.2+R()*2,.2+R()*3)}
       g.fillStyle='rgba(235,235,225,.85)';g.fillRect(1.2,0,.18,231);g.fillRect(17,44,.18,180);for(let s=2;s<215;s+=6)g.fillRect(8-.15,s,.3,3.6);g.strokeStyle='rgba(235,235,225,.8)';g.lineWidth=.22;for(const s of[66,92,118,144,170,196]){g.beginPath();g.ellipse(8,s,4.2,4.2,0,0,7);g.stroke();g.font='700 3px Arial';g.fillText(String((s-40)/26|0),11.6,s+5)}
       g.save();g.translate(22.5,18);g.rotate(Math.PI);g.font='700 7px "Arial Narrow",Arial';g.textAlign='center';g.fillText('L400',0,0);g.restore()});d.flipY=false;

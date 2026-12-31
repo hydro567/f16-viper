@@ -1,5 +1,5 @@
 // Blender'dan çıkan F-16 modelini yükler, gövde kaplamasını (panel çizgileri, boya, işaretler) canvas'ta çizer.
-import {ac} from './kucuk.js';import {golgele} from './yuzey.js';
+import {ac} from './kucuk.js';import {golgele} from './yuzey.js';import {panelle,yerYaz,eskit,kusak} from './panel.js';import {hatDoku} from './hat.js';import {camla} from './egzoz.js';
 import * as THREE from 'three';
 import {GLTFLoader} from '../vendor/examples/jsm/loaders/GLTFLoader.js';
 import {rng,lerp,seg,smooth} from './util.js';import {tekerKur,tekerDon,topla,kutu} from './teker.js';
@@ -9,22 +9,19 @@ const AW=4000,AH=5200;
 const top=(x,s)=>[(5-x)*200,(s+1)*200], bot=(x,s)=>[2000+(5+x)*200,(s+1)*200];
 const left=(s,z)=>[(s+1)*200,3200+(3.6-z)*200], right=(s,z)=>[(15-s)*200,4200+(3.6-z)*200];
 
-export function moonStar(g,x,y,r,fg='#fff',bg='#b8081e'){ // ay yıldız
+export function moonStar(g,x,y,r,fg='#fff',bg='#a1061a'){ // ay yıldız
   g.fillStyle=fg;g.beginPath();g.arc(x-r*.35,y,r,0,7);g.fill();g.fillStyle=bg;g.beginPath();g.arc(x-r*.1,y,r*.8,0,7);g.fill();
   g.fillStyle=fg;g.beginPath();for(let i=0;i<5;i++){const a=Math.PI+i*4*Math.PI/5;g.lineTo(x+r*.82+Math.cos(a)*r*.5,y+Math.sin(a)*r*.5)}g.fill();
 }
-export function roundel(g,[x,y],r){for(const[k,c]of[[1,'#a81022'],[.68,'#e9e6e0'],[.36,'#a81022']]){g.fillStyle=c;g.beginPath();g.arc(x,y,r*k,0,7);g.fill()}}
+export function roundel(g,[x,y],r){for(const[k,c]of[[1,'#990c1e'],[.68,'#e9e6e0'],[.36,'#990c1e']]){g.fillStyle=c;g.beginPath();g.arc(x,y,r*k,0,7);g.fill()}}
 
 function paint(g,bump,sk){
   const R=rng(16),poly=(m,pts)=>{g.beginPath();pts.forEach((p,i)=>g[i?'lineTo':'moveTo'](...m(...p)));g.closePath()};
-  const line=(m,pts,w=2.2,a=.55)=>{g.strokeStyle=bump?`rgba(0,0,0,${Math.min(1,a*1.6)})`:`rgba(18,22,26,${a})`;w*=.6;a*=.8;g.lineWidth=bump?w*1.5:w;g.beginPath();pts.forEach((p,i)=>g[i?'lineTo':'moveTo'](...m(...p)));g.stroke();
-    // perçinler
-    g.fillStyle=bump?'rgba(255,255,255,.5)':'rgba(20,24,28,.30)';
-    for(let i=1;i<pts.length;i++){const a0=m(...pts[i-1]),b0=m(...pts[i]),dx=b0[0]-a0[0],dy=b0[1]-a0[1],L=Math.hypot(dx,dy);if(L<60)continue;for(let d=8;d<L;d+=13){const x=a0[0]+dx*d/L-dy/L*7,y=a0[1]+dy*d/L+dx/L*7;g.fillRect(x-.7,y-.7,1.5,1.5)}}};
-  const rect=(m,a0,b0,a1,b1,w,al)=>line(m,[[a0,b0],[a1,b0],[a1,b1],[a0,b1],[a0,b0]],w,al);
+  // çizgiler dokuya basılmaz: metre cinsinden toplanır, panel.js keskin çizer
+  const line=(m,pts,w=2.2,a=.55)=>{if(bump)bump.push([pts.map(p=>m(...p).map(v=>v/200)),a<.8])};
+  const rect=(m,a0,b0,a1,b1,w,al)=>{line(m,[[a0,b0],[a1,b0],[a1,b1],[a0,b1],[a0,b0]],w,al);if(!bump){const t=(R()-.5)*.2;g.fillStyle=t>0?`rgba(255,255,255,${t})`:`rgba(0,0,0,${-t})`;poly(m,[[a0,b0],[a1,b0],[a1,b1],[a0,b1]]);g.fill()}};
   const all=[top,bot],sides=[left,right],both=f=>{f(1);f(-1)};
-  if(bump){g.fillStyle='#808080';g.fillRect(0,0,AW,AH)}
-  else{
+  if(!bump){
     const [LIGHT,MID,DARK]=sk?.f16||['#8e989f','#737d85','#4f585f'];
     g.fillStyle=MID;g.fillRect(0,0,2000,3200);g.fillStyle=LIGHT;g.fillRect(2000,0,2000,3200);
     g.fillStyle=MID;g.fillRect(0,3200,AW,2000);
@@ -66,7 +63,7 @@ function paint(g,bump,sk){
   // ---- işaretler
   const text=(m,a,b,t,px,c='#1d2226',al='center',rot=0)=>{g.save();g.translate(...m(a,b));g.rotate(rot);g.fillStyle=c;g.font=`700 ${px}px "Arial Narrow",Arial,sans-serif`;g.textAlign=al;g.textBaseline='middle';g.fillText(t,0,0);g.restore()};
   for(const m of sides){
-    const[a,b]=m(12.62,2.42),w=170,h=112;g.save();g.translate(a,b);g.fillStyle='#b5081c';g.fillRect(-w/2,-h/2,w,h);moonStar(g,-8,0,30,'#fff','#b5081c');g.restore(); // kuyruk bayrağı
+    const[a,b]=m(12.62,2.42),w=170,h=112;g.save();g.translate(a,b);g.fillStyle='#a1061a';g.fillRect(-w/2,-h/2,w,h);moonStar(g,-8,0,30,'#fff','#a1061a');g.restore(); // kuyruk bayrağı
     text(m,12.05,1.62,'93-0669',62,'#23292e');text(m,11.75,1.36,'TÜRK HAVA KUVVETLERİ',24,'#23292e');
     roundel(g,m(8.6,-.28),52);text(m,6.1,-.98,'669',64,'#2a3035');
     text(m,3.1,.20,'KURTARMA ▸',20,'#d8b13a');text(m,6.6,-.62,'DİKKAT · HAVA ALIĞI',17,'#a52a2a');
@@ -86,13 +83,13 @@ let proto,ilkMap,simdi;
 export function f16Kapla(low,sk){let b;proto.traverse(o=>{if(o.isMesh&&o.material.name==='Body')b=o.material});ilkMap??=b.map;const x=sk?atlas(low?.4:.6,false,sk):ilkMap;b.map=x;b.roughness=sk?.pr??.60;b.metalness=sk?.mt??0;if(simdi&&simdi!==ilkMap)simdi.dispose();simdi=x}
 export const f16Kaynak=()=>proto;
 export async function loadJet(low,onProgress){
-  const gltf=await new GLTFLoader().loadAsync('assets/f16.glb?v=e31a0001',e=>e.total&&onProgress?.(e.loaded/e.total));
+  const gltf=await new GLTFLoader().loadAsync('assets/f16.glb?v=e32a0001',e=>e.total&&onProgress?.(e.loaded/e.total));
   proto=gltf.scene;ac(proto);
-  const map=atlas(low?.5:.75,false),bumpMap=atlas(.5,true);
+  yerYaz(proto,7.5);kusak(proto);const map=atlas(low?.5:.75,false),hat=[];paint(null,hat);const hd=hatDoku(hat,AW/200,AH/200,low?1024:2048);
   const seen=new Set();
   proto.traverse(o=>{if(!o.isMesh)return;o.castShadow=o.receiveShadow=true;const m=o.material;if(seen.has(m))return;seen.add(m);
-    if(m.name==='Body'){m.color.setScalar(.78);m.map=map;m.bumpMap=bumpMap;m.bumpScale=.9;m.roughness=.60;m.metalness=0}if(!/Glass|Nav|Burner/.test(m.name))golgele(m);
-    if(/Store|Gear/.test(m.name))m.color.multiplyScalar(.7);if(m.name==='Glass'){m.onBeforeCompile=s=>{s.fragmentShader=s.fragmentShader.replace('#include <opaque_fragment>',`float fr=pow(1.-abs(dot(normalize(normal),normalize(vViewPosition))),2.6);outgoingLight+=vec3(.10,.065,.02)*(1.-fr)*.35;diffuseColor.a=clamp(mix(.34,.93,fr)+dot(outgoingLight,vec3(.22)),0.,.97);\n#include <opaque_fragment>`)};m.transparent=true;m.depthWrite=false;m.side=THREE.DoubleSide;m.envMapIntensity=2.2}
+    if(m.name==='Body'){m.color.setScalar(.78);m.map=map;panelle(m,{t:hd,w:AW/200,h:AH/200,at:[5,1,19.6,15],al:[24.6,15,1,0]});m.roughness=.60;m.metalness=0}if(/^(Store|Gear)$/.test(m.name))eskit(m);if(!/Glass|Nav|Burner/.test(m.name))golgele(m);
+    if(/Store|Gear/.test(m.name))m.color.multiplyScalar(.58);if(m.name==='Glass')camla(m,1);
     if(m.name==='Nozzle'||m.name==='NozzleIn')m.side=THREE.DoubleSide});
   proto.traverse(o=>{if(o.isMesh&&o.material.name==='Glass'){o.castShadow=false;o.renderOrder=3}});
   // iniş takımı: teker ve jantı aksta, bacaklar gövdeye bağlandıkları noktada, kapaklar menteşede toplanır
