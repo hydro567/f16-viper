@@ -86,7 +86,7 @@ let proto,ilkMap,simdi;
 export function f16Kapla(low,sk){let b;proto.traverse(o=>{if(o.isMesh&&o.material.name==='Body')b=o.material});ilkMap??=b.map;const x=sk?atlas(low?.4:.6,false,sk):ilkMap;b.map=x;b.roughness=sk?.pr??.60;b.metalness=sk?.mt??0;if(simdi&&simdi!==ilkMap)simdi.dispose();simdi=x}
 export const f16Kaynak=()=>proto;
 export async function loadJet(low,onProgress){
-  const gltf=await new GLTFLoader().loadAsync('assets/f16.glb?v=e30a0001',e=>e.total&&onProgress?.(e.loaded/e.total));
+  const gltf=await new GLTFLoader().loadAsync('assets/f16.glb?v=e31a0001',e=>e.total&&onProgress?.(e.loaded/e.total));
   proto=gltf.scene;ac(proto);
   const map=atlas(low?.5:.75,false),bumpMap=atlas(.5,true);
   const seen=new Set();
@@ -106,8 +106,8 @@ export async function loadJet(low,onProgress){
 export const flameMat=()=>new THREE.ShaderMaterial({transparent:true,depthWrite:false,side:THREE.DoubleSide,blending:THREE.AdditiveBlending,uniforms:{uT:{value:0},uP:{value:0}},
   vertexShader:`varying vec2 vU;varying vec3 vN,vV;uniform float uP,uT;void main(){vU=uv;vec3 p=position;p.y*=.35+uP*.9+.03*sin(uT*47.);vec4 m=modelViewMatrix*vec4(p,1.);vN=normalMatrix*normal;vV=-m.xyz;gl_Position=projectionMatrix*m;}`,
   fragmentShader:`varying vec2 vU;varying vec3 vN,vV;uniform float uP,uT;void main(){float l=clamp(1.-vU.y,0.,.9999);float f=pow(clamp(abs(dot(normalize(vN),normalize(vV))),.0001,1.),1.6);
-    float dia=.55+.45*cos(l*34.-.6);vec3 c=mix(vec3(1.,.55,.22),vec3(.35,.35,1.),smoothstep(.0,.35,l));c=mix(c,vec3(1.,.32,.08),smoothstep(.3,1.,l));
-    float a=f*pow(1.-l,1.5)*(.6+dia*1.5*(1.-l))*uP*(.92+.08*sin(uT*90.+l*20.));gl_FragColor=vec4(max(c*a*1.7,0.),1.);}`});
+    float dia=pow(.5+.5*cos(l*38.-.8),3.);vec3 c=mix(vec3(1.,.74,.42),vec3(1.,.46,.14),smoothstep(.0,.35,l));c=mix(c,vec3(1.,.26,.06),smoothstep(.35,1.,l));c=mix(c,vec3(1.,.86,.62),dia*(1.-l)*.8);c+=vec3(.05,.12,.42)*(1.-f)*smoothstep(.3,.0,l);
+    float a=f*pow(1.-l,1.5)*(.55+dia*2.6*(1.-l))*uP*(.92+.08*sin(uT*90.+l*20.));gl_FragColor=vec4(max(c*a*1.7,0.),1.);}`});
 
 /** Sahneye konacak bir F-16 kopyası */
 export function makeJet({gear=true,tanks=true,bombs=true,flame=false}={}){
