@@ -47,7 +47,7 @@ Aynı uçak modelleriyle çalışan ayrı bir sayfa.
 - **Serbest uçuş:** pistten kalk, ateş alanını vur, in, yakıt ve silah al.
 - 1-9 tuşları uçuş sırasında bile uçağı değiştirir. Dört saat, beş hava durumu, kokpit ve sensör kamerası, iniş takımı, yakıt, paraşüt, ses duvarı.
 
-Kaynak `js/oyun/` içinde: `dunya.js` arazi ve gökyüzü, `ucus.js` uçuş ve yer fiziği, `savas.js` silahlar ve düşmanlar, `ek.js` havaalanı ve paraşüt, `gorev.js` hikâye, `kaplama.js` boyalar, `hud.js` gösterge, `ses.js` sesler, `oyun.js` ana akış.
+Kaynak `js/oyun/` içinde: `dunya.js` arazi ve gökyüzü, `bulut.js` hacimli bulut denizi, `ucus.js` uçuş ve yer fiziği, `savas.js` silahlar ve düşmanlar, `ek.js` havaalanı ve paraşüt, `gorev.js` hikâye, `kaplama.js` boyalar, `hud.js` gösterge, `ses.js` sesler, `oyun.js` ana akış.
 
 - `bash tools/derle.sh` siteyi ve oyunu birlikte derler.
 - `node tools/arazi.mjs KLASOR` ardından `py tools/arazi.py KLASOR` dağları yeniden üretir (akarsu aşındırması, `assets/arazi`).
